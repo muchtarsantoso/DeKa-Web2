@@ -28,6 +28,7 @@
             <div class="flex items-center gap-3">
                 <!-- LOGO PROFILE DIGANTI DENGAN GAMBAR -->
                 <div class="w-10 h-10 rounded-full flex items-center justify-center bg-gray-800 border border-gray-700 shadow-lg overflow-hidden">
+                    <!-- Pastikan file gambar logo Bapak bernama "logo.png" dan diupload ke folder yang sama -->
                     <img src="logo.png" alt="DeKa Reload" class="w-full h-full object-cover">
                 </div>
                 <div>
@@ -330,7 +331,7 @@
                     let prov = item.provider || '-';
                     let tglCantik = formatTanggalIndo(item.tanggal);
 
-                    let targetUrl = `bayar.html?id_trx=${item.id}&produk=${encodeURIComponent(namaProd)}&nomor=${encodeURIComponent(item.nomor)}&total_bayar=${item.harga}&provider=${encodeURIComponent(prov)}`;
+                    let targetUrl = `bayar.html?id_trx=${item.id}&produk=${encodeURIComponent(namaProd)}&nomor=${encodeURIComponent(item.nomor)}&total_unik=${item.harga}&provider=${encodeURIComponent(prov)}`;
 
                     let card = document.createElement('div');
                     card.className = "bg-gray-800 border border-gray-700 rounded-xl p-3 flex justify-between items-center transition hover:bg-gray-700 cursor-pointer block mb-2";
@@ -359,18 +360,19 @@
                     </div>`;
             }
         }
-
         // ==========================================
         // FITUR BANNER SLIDER OTOMATIS
         // ==========================================
         const carouselInner = document.getElementById('carousel-inner');
         const dots = document.querySelectorAll('.dot-indicator');
         let currentSlide = 0;
-        const totalSlides = 2;
+        const totalSlides = 2; // Sesuai jumlah banner
 
         function updateCarousel() {
+            // Menggeser posisi banner
             carouselInner.style.transform = `translateX(-${currentSlide * 100}%)`;
             
+            // Update warna indikator titik
             dots.forEach((dot, index) => {
                 if(index === currentSlide) {
                     dot.classList.remove('bg-white/30');
@@ -382,6 +384,7 @@
             });
         }
 
+        // Jalankan otomatis setiap 3.5 detik (3500 milidetik)
         setInterval(() => {
             currentSlide = (currentSlide + 1) % totalSlides;
             updateCarousel();
