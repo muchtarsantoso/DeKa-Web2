@@ -24,9 +24,10 @@
             <h1 id="judul-header" class="font-bold text-lg">Isi Produk</h1>
         </header>
 
-        <!-- Info Provider Dinamis -->
+        <!-- Info Provider Dinamis (Update Pakai Gambar) -->
         <div class="p-4 flex items-center gap-4 bg-gray-800 border-b border-gray-700">
             <div id="badge-logo" class="w-16 h-16 bg-gray-800 border border-gray-700 rounded-2xl flex items-center justify-center shadow-lg overflow-hidden">
+                <!-- Gambar akan diisi oleh Javascript -->
                 <i class="fas fa-spinner fa-spin text-gray-400"></i>
             </div>
             <div>
@@ -58,7 +59,7 @@
                     <!-- Tombol kategori diisi JS -->
                 </div>
 
-                <!-- Grid Produk -->
+                <!-- Grid Produk (Otomatis Melar jika dipilih) -->
                 <div class="grid grid-cols-2 gap-3" id="daftar-produk">
                     <div class="col-span-2 text-center text-gray-400 py-6">Sedang mengambil produk dari Google Sheets...</div>
                 </div>
@@ -70,6 +71,7 @@
                     <div class="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center text-xs font-bold">3</div>
                     <h3 class="font-bold">Pilih Pembayaran</h3>
                 </div>
+                <!-- Div QRIS Aktif Bawaan (Border Blue) -->
                 <div id="metode-qris" class="bg-gray-800 border-2 border-blue-500 rounded-xl p-4 flex justify-between items-center cursor-pointer transition">
                     <div class="flex items-center gap-3 pointer-events-none">
                         <i class="fas fa-qrcode text-2xl text-blue-400"></i>
@@ -78,6 +80,7 @@
                             <p class="text-xs text-gray-400">Bebas biaya admin</p>
                         </div>
                     </div>
+                    <!-- Radio Button Aktif (bg-blue-500) -->
                     <div id="radio-qris" class="w-5 h-5 rounded-full border-2 border-blue-500 bg-blue-500 flex items-center justify-center pointer-events-none transition">
                         <i class="fas fa-check text-[10px] text-white"></i>
                     </div>
@@ -167,6 +170,7 @@
             let namaLower = p.toLowerCase();
             let imgSrc = "";
             
+            // Pencocokan gambar logo sesuai link Google Drive yang diberikan di beranda
             if (namaLower.includes('telkomsel')) {
                 imgSrc = "https://lh3.googleusercontent.com/d/1Z-ZQuFff3Ty1iGaiY-U13R-sL6Yy1J7t";
             } else if (namaLower.includes('indosat')) {
@@ -186,7 +190,7 @@
             } else if (namaLower.includes('wallet') || namaLower.includes('dana') || namaLower.includes('ovo')) {
                 imgSrc = "https://lh3.googleusercontent.com/d/15ja1tqi18l__WEiSYn8VB-D8SDeWeauo";
             } else {
-                imgSrc = "logo.png";
+                imgSrc = "logo.png"; // Fallback default
             }
 
             badgeLogo.innerHTML = `<img src="${imgSrc}" alt="${p}" class="w-full h-full object-cover">`;
@@ -309,7 +313,7 @@
                     produkTerpilih = p;
                     kodeProdukTerpilih = p.kode;
                     namaProdukTerpilih = p.nama;
-                    hargaTerpilih = Math.round(parseFloat(p.harga));
+                    hargaTerpilih = parseInt(p.harga);
                     teksTotalHarga.innerText = formatRupiah(hargaTerpilih);
                     
                     cekKelengkapan();
@@ -377,7 +381,7 @@
                     if(st === 'FAILED') st = 'GAGAL';
 
                     let card = document.createElement('a');
-                    card.href = `bayar.html?id_trx=${item.id}&produk=${encodeURIComponent(item.produk)}&nomor=${encodeURIComponent(item.nomor)}&total_bayar=${item.harga}`;
+                    card.href = `bayar.html?id_trx=${item.id}&produk=${encodeURIComponent(item.produk)}&nomor=${encodeURIComponent(item.nomor)}&total_unik=${item.harga}`;
                     card.className = "bg-gray-800 border border-gray-700 rounded-xl p-3 flex justify-between items-center transition hover:bg-gray-700 cursor-pointer block";
                     
                     card.innerHTML = `
@@ -398,29 +402,26 @@
             }
         }
 
-        // KLIK TOMBOL PESAN SEKARANG (TANPA KODE UNIK 3 DIGIT - HARGA BULAT PAS)
+        // KLIK TOMBOL PESAN SEKARANG
         tombolPesan.addEventListener('click', async function() {
             if (!this.classList.contains('cursor-not-allowed')) {
                 let nomorTujuan = inputNomor.value;
                 let idTrx = Math.random().toString(36).substring(2, 10).toUpperCase();
-                let hargaBulat = Math.round(hargaTerpilih);
+                // UBAH NOMINAL UNIK KE 1-100 SESUAI PERMINTAAN
+let kodeUnik = Math.floor(Math.random() * 100) + 1; 
+
+                let totalUnik = hargaTerpilih + kodeUnik;
 
                 tombolPesan.disabled = true;
                 tombolPesan.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
 
                 try {
-                    let urlKirim = `${webAppUrl}?action=addTransaction&id_trx=${idTrx}&kode_produk=${encodeURIComponent(kodeProdukTerpilih)}&nama_produk=${encodeURIComponent(namaProdukTerpilih)}&no_hp=${encodeURIComponent(nomorTujuan)}&total_bayar=${hargaBulat}`;
+                    let urlKirim = `${webAppUrl}?action=addTransaction&id_trx=${idTrx}&kode_produk=${encodeURIComponent(kodeProdukTerpilih)}&nama_produk=${encodeURIComponent(namaProdukTerpilih)}&no_hp=${encodeURIComponent(nomorTujuan)}&total_bayar=${hargaTerpilih}&total_unik=${totalUnik}`;
 
-                    let resp = await fetch(urlKirim);
-                    let qrStringLangsung = "";
-                    try {
-                        let jsonResp = await resp.json();
-                        if (jsonResp && jsonResp.qr_string) {
-                            qrStringLangsung = `&qr_string=${encodeURIComponent(jsonResp.qr_string)}`;
-                        }
-                    } catch (eParse) {}
+                    
+                    await fetch(urlKirim);
 
-                    let paramBayar = `id_trx=${idTrx}&produk=${encodeURIComponent(namaProdukTerpilih)}&nomor=${encodeURIComponent(nomorTujuan)}&total_bayar=${hargaBulat}&provider=${encodeURIComponent(providerTarget)}${qrStringLangsung}`;
+                    let paramBayar = `id_trx=${idTrx}&produk=${encodeURIComponent(namaProdukTerpilih)}&nomor=${encodeURIComponent(nomorTujuan)}&total_unik=${totalUnik}&provider=${encodeURIComponent(providerTarget)}`;
                     window.location.href = `bayar.html?${paramBayar}`;
 
                 } catch (err) {
