@@ -58,9 +58,9 @@
                 <!-- CONTAINER TAB KATEGORI -->
                 <div id="kategori-container" class="flex gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar"></div>
 
-                <!-- Grid Produk -->
-                <div class="grid grid-cols-2 gap-3" id="daftar-produk">
-                    <div class="col-span-2 text-center text-gray-400 py-6">Sedang mengambil produk dari Google Sheets...</div>
+                <!-- List Produk 1 Kolom (Rata Kiri) -->
+                <div class="grid grid-cols-1 gap-3" id="daftar-produk">
+                    <div class="col-span-1 text-center text-gray-400 py-6">Sedang mengambil produk dari Google Sheets...</div>
                 </div>
             </div>
 
@@ -215,7 +215,7 @@
                 semuaProduk = await response.json();
             
                 if (semuaProduk.length === 0) {
-                    daftarProduk.innerHTML = `<div class="col-span-2 text-center text-gray-400 py-6">Tidak ada produk ${providerTarget} yang aktif.</div>`;
+                    daftarProduk.innerHTML = `<div class="col-span-1 text-center text-gray-400 py-6">Tidak ada produk ${providerTarget} yang aktif.</div>`;
                     return;
                 }
 
@@ -233,7 +233,7 @@
 
             } catch (error) {
                 console.error('Error:', error);
-                daftarProduk.innerHTML = '<div class="col-span-2 text-center text-red-400 py-6">Gagal memuat produk dari server.</div>';
+                daftarProduk.innerHTML = '<div class="col-span-1 text-center text-red-400 py-6">Gagal memuat produk dari server.</div>';
             }
         }
 
@@ -302,7 +302,7 @@
             daftarProduk.innerHTML = '';
 
             if (produkSaatIni.length === 0) {
-                daftarProduk.innerHTML = '<div class="col-span-2 text-center text-gray-400 py-6">Tidak ada produk di kategori ini.</div>';
+                daftarProduk.innerHTML = '<div class="col-span-1 text-center text-gray-400 py-6">Tidak ada produk di kategori ini.</div>';
                 return;
             }
 
@@ -311,14 +311,14 @@
                 const isGratis = Number(p.harga) === 0;
                 
                 const colClass = isSelected 
-                    ? "col-span-2 bg-blue-600 border-blue-400 shadow-lg shadow-blue-900/50 scale-[1.02]" 
+                    ? "col-span-1 bg-blue-600 border-blue-400 shadow-lg shadow-blue-900/50 scale-[1.01]" 
                     : "col-span-1 bg-gray-800 border-gray-700 hover:border-gray-500 hover:bg-gray-700/80";
 
                 let detailHtml = '';
                 
                 if (isSelected) {
                     detailHtml = `
-                        <div class="mt-4 pt-3 border-t border-blue-400/40 text-xs space-y-2.5 text-blue-50 transition-all duration-300">
+                        <div class="mt-4 pt-3 border-t border-blue-400/40 text-xs space-y-2.5 text-blue-50 text-left transition-all duration-300">
                             <div class="flex flex-col gap-0.5">
                                 <span class="text-[10px] text-blue-300 uppercase font-bold tracking-wider">Kategori</span>
                                 <span class="font-semibold bg-blue-700/50 px-2 py-1 rounded w-fit">${p.kategori}</span>
@@ -340,7 +340,7 @@
                     : (isGratis ? 'text-emerald-400' : 'text-blue-400');
 
                 const divProduk = document.createElement('div');
-                divProduk.className = `border rounded-xl p-3.5 cursor-pointer transition-all duration-300 ease-out flex flex-col justify-between ${colClass}`;
+                divProduk.className = `w-full border rounded-xl p-3.5 cursor-pointer transition-all duration-300 ease-out flex flex-col justify-between text-left ${colClass}`;
                 
                 divProduk.onclick = () => {
                     produkTerpilih = p;
@@ -355,8 +355,8 @@
                 };
 
                 divProduk.innerHTML = `
-                    <div>
-                        <h4 class="font-bold text-sm ${isSelected ? 'text-white' : 'text-gray-200'} leading-tight mb-2">${p.nama}</h4>
+                    <div class="w-full">
+                        <h4 class="font-bold text-sm ${isSelected ? 'text-white' : 'text-gray-200'} leading-snug mb-1.5">${p.nama}</h4>
                     </div>
                     <p class="${hargaClass} font-extrabold text-[15px]">${formatRupiah(p.harga)}</p>
                     ${detailHtml}
