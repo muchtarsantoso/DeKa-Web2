@@ -26,9 +26,7 @@
         <!-- Header -->
         <header class="p-4 flex justify-between items-center bg-gray-900 sticky top-0 z-50 border-b border-gray-800">
             <div class="flex items-center gap-3">
-                <!-- LOGO PROFILE DIGANTI DENGAN GAMBAR -->
                 <div class="w-10 h-10 rounded-full flex items-center justify-center bg-gray-800 border border-gray-700 shadow-lg overflow-hidden">
-                    <!-- Pastikan file gambar logo Bapak bernama "logo.png" dan diupload ke folder yang sama -->
                     <img src="logo.png" alt="DeKa Reload" class="w-full h-full object-cover">
                 </div>
                 <div>
@@ -47,16 +45,13 @@
         <section class="p-4">
             <div class="relative w-full overflow-hidden rounded-2xl shadow-lg h-36 border border-gray-700">
                 <div id="carousel-inner" class="flex transition-transform duration-500 ease-in-out w-full h-full">
-                    <!-- Banner 1 -->
                     <div class="w-full h-full flex-shrink-0">
                         <img src="banner1.png" alt="Flash Sale Kuota" class="w-full h-full object-cover">
                     </div>
-                    <!-- Banner 2 -->
                     <div class="w-full h-full flex-shrink-0">
                         <img src="banner2.png" alt="Top Up E-Wallet" class="w-full h-full object-cover">
                     </div>
                 </div>
-                <!-- Indikator Titik (Dots) -->
                 <div class="absolute bottom-2 w-full flex justify-center gap-1.5 z-10">
                     <span class="w-2 h-2 rounded-full bg-white/80 transition-all dot-indicator shadow"></span>
                     <span class="w-2 h-2 rounded-full bg-white/30 transition-all dot-indicator shadow"></span>
@@ -204,10 +199,7 @@
                 <h3 class="font-bold text-lg text-white mb-1">Verifikasi Keamanan</h3>
                 <p class="text-[11px] text-gray-400 mb-4 leading-relaxed">Demi privasi, masukkan <b class="text-blue-400">3 Angka yang disensor</b> dari nomor tujuan untuk membuka halaman ini.</p>
 
-                <!-- Menampilkan Petunjuk Nomor -->
-                <div class="bg-gray-900 p-3 rounded-xl border border-gray-700 mb-5 font-mono text-sm text-gray-300 flex items-center justify-center gap-2" id="teks-petunjuk-password">
-                    <!-- Format akan diisi JS -->
-                </div>
+                <div class="bg-gray-900 p-3 rounded-xl border border-gray-700 mb-5 font-mono text-sm text-gray-300 flex items-center justify-center gap-2" id="teks-petunjuk-password"></div>
 
                 <input type="number" id="input-password" class="w-full bg-gray-900 border border-gray-600 text-center text-2xl font-bold text-white rounded-xl p-3 mb-2 focus:outline-none focus:border-blue-500 tracking-[0.5em]" placeholder="•••" maxlength="3" oninput="if(this.value.length > 3) this.value = this.value.slice(0,3);">
                 
@@ -224,6 +216,7 @@
         const webAppUrl = "https://script.google.com/macros/s/AKfycbwVdzWWQZ8o1cUYnnWgmexuCOMl9wL2iw-l0GxPtkzvOGEKczoXgcmSqBcsKZUGrmDKiA/exec";
 
         function formatRupiah(angka) {
+            if (Number(angka) === 0) return 'Gratis';
             return 'Rp ' + angka.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
         }
 
@@ -360,19 +353,18 @@
                     </div>`;
             }
         }
+
         // ==========================================
         // FITUR BANNER SLIDER OTOMATIS
         // ==========================================
         const carouselInner = document.getElementById('carousel-inner');
         const dots = document.querySelectorAll('.dot-indicator');
         let currentSlide = 0;
-        const totalSlides = 2; // Sesuai jumlah banner
+        const totalSlides = 2;
 
         function updateCarousel() {
-            // Menggeser posisi banner
             carouselInner.style.transform = `translateX(-${currentSlide * 100}%)`;
             
-            // Update warna indikator titik
             dots.forEach((dot, index) => {
                 if(index === currentSlide) {
                     dot.classList.remove('bg-white/30');
@@ -384,7 +376,6 @@
             });
         }
 
-        // Jalankan otomatis setiap 3.5 detik (3500 milidetik)
         setInterval(() => {
             currentSlide = (currentSlide + 1) % totalSlides;
             updateCarousel();
