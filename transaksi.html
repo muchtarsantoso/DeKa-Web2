@@ -165,7 +165,7 @@
         const webAppUrl = "https://script.google.com/macros/s/AKfycbwVdzWWQZ8o1cUYnnWgmexuCOMl9wL2iw-l0GxPtkzvOGEKczoXgcmSqBcsKZUGrmDKiA/exec";
         const ADMIN_TOKEN_KEY = "deka_admin_session_token";
         const ALL_PRODUCTS_CACHE_KEY = "deka_all_products_cache_v1";
-        const IS_DISKON_VERSION = false; // Website 2: Harga Normal (tanpa diskon otomatis)
+        const IS_DISKON_VERSION = false; // true = versi promo, false = versi normal
 
         const urlParams = new URLSearchParams(window.location.search);
         const providerParam = (urlParams.get("provider") || "Telkomsel").trim();
@@ -597,12 +597,14 @@
                 no_hp: noHp,
                 total_bayar: totalBayar,
                 provider: produkTerpilih.provider || providerParam,
+                diskon: IS_DISKON_VERSION ? "ya" : "",
                 created_at: Date.now()
             };
 
             sessionStorage.setItem(`deka_pending_order_${idTrx}`, JSON.stringify(pendingPayload));
 
-            const targetUrl = `bayar.html?id_trx=${encodeURIComponent(idTrx)}&produk=${encodeURIComponent(namaProdukTampil)}&nomor=${encodeURIComponent(noHp)}&total_unik=${totalBayar}&provider=${encodeURIComponent(pendingPayload.provider)}&kode_produk=${encodeURIComponent(produkTerpilih.kode)}&new_order=1`;
+            const diskonUrlParam = IS_DISKON_VERSION ? "&diskon=ya" : "";
+            const targetUrl = `bayar.html?id_trx=${encodeURIComponent(idTrx)}&produk=${encodeURIComponent(namaProdukTampil)}&nomor=${encodeURIComponent(noHp)}&total_unik=${totalBayar}&provider=${encodeURIComponent(pendingPayload.provider)}&kode_produk=${encodeURIComponent(produkTerpilih.kode)}${diskonUrlParam}&new_order=1`;
             window.location.href = targetUrl;
         }
 
