@@ -718,6 +718,7 @@
     <script>
         const webAppUrl = "https://script.google.com/macros/s/AKfycbwVdzWWQZ8o1cUYnnWgmexuCOMl9wL2iw-l0GxPtkzvOGEKczoXgcmSqBcsKZUGrmDKiA/exec";
         const RIWAYAT_PHP_URL = "https://api.deka-web.online/riwayat.php?limit=20";
+        const RIWAYAT_VERIFY_URL = "https://api.deka-web.online/riwayat.php";
         const ADMIN_TOKEN_KEY = "deka_admin_session_token";
         const ADMIN_SALDO_CACHE_KEY = "deka_admin_last_saldo";
         const ALL_PRODUCTS_CACHE_KEY = "deka_all_products_cache_v1";
@@ -1795,6 +1796,12 @@
                 return;
             }
 
+            const idCari = targetIdTrxPass.trim().toUpperCase();
+            if (!idCari) {
+                errEl.innerText = 'ID transaksi kosong — verifikasi tidak bisa dicocokkan.';
+                return;
+            }
+
             const btn = document.querySelector('#modal-password button[onclick="cekPassword()"]');
             const oldText = btn ? btn.innerText : 'Buka Transaksi';
             if (btn) {
@@ -1804,29 +1811,23 @@
             errEl.innerText = '';
 
             try {
-                const res = await fetch(`${webAppUrl}?action=getProducts&sub_action=getRiwayat`);
+                const res = await fetch(RIWAYAT_VERIFY_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'verify_pin',
+                        id_trx: idCari,
+                        pin: val
+                    })
+                });
                 const jsonResp = await res.json();
-                const list = Array.isArray(jsonResp) ? jsonResp : [];
-                const found = list.find(x => (x.id ?? x.id_trx ?? '').toString().trim().toUpperCase() === targetIdTrxPass.trim().toUpperCase());
 
-                if (!found || !found.nomor) {
-                    errEl.innerText = 'Data transaksi tidak ditemukan untuk verifikasi.';
-                    return;
-                }
-
-                const realNomor = found.nomor.toString().trim();
-                const realDigits = realNomor.replace(/\D/g, '');
-                const targetUntukPin = realDigits.length >= 7 ? realDigits : realNomor;
-                const startIdx = targetUntukPin.length - targetSuffixLenPass - targetMaskLenPass;
-                const endIdx = targetUntukPin.length - targetSuffixLenPass;
-                const realPin = startIdx >= 0 ? targetUntukPin.substring(startIdx, endIdx) : '';
-
-                if (val === realPin) {
+                if (jsonResp && jsonResp.success && jsonResp.nomor) {
                     const urlObj = new URL(targetUrlPass, window.location.href);
-                    urlObj.searchParams.set('nomor', realNomor);
+                    urlObj.searchParams.set('nomor', jsonResp.nomor);
                     window.location.href = urlObj.toString();
                 } else {
-                    errEl.innerText = `Kode Salah! Masukkan ${targetMaskLenPass} angka tengah yang disensor.`;
+                    errEl.innerText = (jsonResp && jsonResp.message) ? jsonResp.message : `Kode Salah! Masukkan ${targetMaskLenPass} angka tengah yang disensor.`;
                 }
             } catch (e) {
                 errEl.innerText = 'Gagal memverifikasi. Periksa koneksi internet.';
