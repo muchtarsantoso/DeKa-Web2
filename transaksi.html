@@ -136,7 +136,7 @@
         <!-- Sticky Bottom Checkout Container (Form Input Nomor & WA Muncul Setelah Produk Diklik) -->
         <div id="sticky-checkout-bar" class="fixed bottom-14 w-full max-w-md bg-gray-900/95 backdrop-blur-md border-t border-gray-800 shadow-[0_-8px_30px_rgba(0,0,0,0.45)] z-40">
 
-            <!-- Panel Input Nomor Tujuan & Nomor WA (TERSEMBUNYI sebelum produk dipilih) -->
+            <!-- Panel Input Nomor Tujuan & Nomor WhatsApp (TERSEMBUNYI sebelum produk dipilih) -->
             <div id="panel-input-bawah" class="checkout-form-accordion">
                 <div class="checkout-form-inner">
                     <div class="px-4 pt-3 pb-2.5 border-b border-gray-800/90 space-y-2.5">
@@ -173,7 +173,7 @@
                                     onfocus="bukaDropdownRiwayat()"
                                     oninput="onInputNomorTujuan()"
                                     placeholder="081xxxxxxxxx"
-                                    class="w-full bg-gray-800 border border-gray-600 rounded-xl py-2.5 pl-3 pr-20 text-sm font-semibold text-white tracking-wide focus:outline-none focus:border-blue-500 transition">
+                                    class="w-full bg-gray-800 border border-gray-600 rounded-xl py-2 pl-3 pr-20 text-sm font-semibold text-white tracking-wide focus:outline-none focus:border-blue-500 transition">
                                 <div class="absolute right-1.5 flex items-center gap-1">
                                     <button type="button" id="btn-clear-nomor" onclick="hapusNomor()" class="hidden w-7 h-7 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white flex items-center justify-center text-xs transition" title="Hapus">
                                         <i class="fas fa-times"></i>
@@ -185,55 +185,38 @@
                             </div>
                         </div>
 
-                        <!-- Blok Nomor WhatsApp Pembeli (Opsional) -->
-                        <div class="bg-gray-800/70 border border-gray-700/80 rounded-xl p-2.5 space-y-2">
-                            <div class="flex items-start gap-2">
-                                <i class="fab fa-whatsapp text-green-400 text-sm mt-0.5 flex-shrink-0"></i>
-                                <div class="min-w-0 flex-1">
-                                    <div class="flex items-center gap-1.5 flex-wrap">
-                                        <label for="input-wa" class="text-[11px] font-semibold text-gray-200 leading-none">Nomor WA Pembeli</label>
-                                        <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-gray-700 text-gray-300 border border-gray-600 leading-none">Opsional</span>
-                                        <span id="badge-wa-auto" class="hidden text-[9px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 leading-none">Terisi otomatis</span>
-                                    </div>
-                                    <p class="text-[10px] text-gray-400 mt-1 leading-snug">
-                                        Untuk mengirim struk &amp; status transaksi secara <b class="text-gray-300">real-time dan otomatis</b> ke WhatsApp (opsional).
-                                    </p>
+                        <!-- Input 2: Nomor WhatsApp (Langsung di Bawah Nomor Tujuan) -->
+                        <div>
+                            <div class="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 mb-1">
+                                <label for="input-wa" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-200 leading-none">
+                                    <i class="fab fa-whatsapp text-green-400 text-xs flex-shrink-0"></i>
+                                    <span>NOMOR WHATSAPP</span>
+                                </label>
+                                <span class="text-[10px] text-gray-400 font-normal leading-tight">Untuk mengirim struk/status transaksi</span>
+                            </div>
+
+                            <div class="relative flex items-center">
+                                <input type="text" id="input-wa" inputmode="numeric" autocomplete="off"
+                                    oninput="onInputWaManual()"
+                                    placeholder="08xxxxxxxxxx"
+                                    class="w-full bg-gray-800 border border-gray-600 rounded-xl py-2 pl-3 pr-20 text-sm font-semibold text-white tracking-wide focus:outline-none focus:border-emerald-500 transition">
+                                <div class="absolute right-1.5 flex items-center gap-1">
+                                    <button type="button" id="btn-clear-wa" onclick="hapusWa()" class="hidden w-7 h-7 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white flex items-center justify-center text-xs transition" title="Hapus">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                    <button type="button" onclick="tempelWa()" class="px-2 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-[10px] font-bold transition">
+                                        Tempel
+                                    </button>
                                 </div>
                             </div>
 
                             <!-- Ceklis Sama Dengan Nomor Tujuan (Disembunyikan Khusus Token PLN) -->
-                            <label id="wrap-cek-wa-sama" class="flex items-center gap-2 cursor-pointer select-none pt-0.5">
+                            <label id="wrap-cek-wa-sama" class="flex items-center gap-2 cursor-pointer select-none mt-2">
                                 <input type="checkbox" id="cek-wa-sama" onchange="onToggleWaSama()" class="w-4 h-4 rounded accent-emerald-500 cursor-pointer flex-shrink-0">
                                 <span class="text-[11px] font-medium text-gray-200 leading-tight">Nomor WA sama dengan nomor yang diisi</span>
                             </label>
 
-                            <!-- Pratinjau Singkat Saat Ceklis Sama Aktif -->
-                            <div id="preview-wa-sama" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 text-[10px]">
-                                <span class="text-emerald-300 font-medium truncate">
-                                    <i class="fas fa-check-circle mr-1"></i>Kirim ke: <b id="teks-preview-wa-sama" class="font-mono">-</b>
-                                </span>
-                                <button type="button" onclick="bukaEditWaManual()" class="text-blue-300 hover:text-white font-bold flex-shrink-0">Ubah</button>
-                            </div>
-
-                            <!-- Input Manual Nomor WA (Bisa Diedit Kapan Saja) -->
-                            <div id="wrap-input-wa-manual">
-                                <div class="relative flex items-center">
-                                    <input type="text" id="input-wa" inputmode="numeric" autocomplete="off"
-                                        oninput="onInputWaManual()"
-                                        placeholder="08xxxxxxxxxx (boleh kosong)"
-                                        class="w-full bg-gray-900 border border-gray-600 rounded-xl py-2 pl-3 pr-20 text-xs font-semibold text-white tracking-wide focus:outline-none focus:border-emerald-500 transition">
-                                    <div class="absolute right-1.5 flex items-center gap-1">
-                                        <button type="button" id="btn-clear-wa" onclick="hapusWa()" class="hidden w-6 h-6 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white flex items-center justify-center text-[10px] transition" title="Hapus">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                        <button type="button" onclick="tempelWa()" class="px-2 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-[10px] font-bold transition">
-                                            Tempel
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <p id="hint-wa" class="hidden text-[10px] text-amber-300 leading-snug"></p>
+                            <p id="hint-wa" class="hidden text-[10px] text-amber-300 mt-1 leading-snug"></p>
                         </div>
 
                     </div>
@@ -358,7 +341,7 @@
             return val;
         }
 
-        // Validasi format WA opsional (boleh kosong, tapi jika diisi harus nomor HP ID valid)
+        // Validasi format WA (tetap boleh dikosongkan di sistem, jika diisi harus nomor HP ID valid)
         function cekValiditasWa(waRaw) {
             const clean = bersihkanWaInput(waRaw);
             if (clean === "") return { valid: true, normalized: "", isEmpty: true, message: "" };
@@ -369,7 +352,7 @@
                 valid: false,
                 normalized: clean,
                 isEmpty: false,
-                message: "Format nomor WA belum lengkap/valid (contoh: 0812xxxxxxxx). Boleh dikosongkan."
+                message: "Format nomor WA belum valid (contoh: 0812xxxxxxxx)."
             };
         }
 
@@ -384,7 +367,7 @@
         }
 
         // ==========================================
-        // RIWAYAT NOMOR TUJUAN & AUTO-FILL NOMOR WA
+        // RIWAYAT NOMOR TUJUAN & AUTO-FILL NOMOR WA (DI SISTEM)
         // ==========================================
         function bacaRiwayatPembeli() {
             try {
@@ -581,7 +564,7 @@
                     document.getElementById("cek-wa-sama").checked = false;
                 }
 
-                // Auto-fill WA saat panel baru dibuka bila sebelumnya kosong
+                // Auto-fill WA secara diam-diam saat panel baru dibuka bila sebelumnya kosong
                 const nomorSkrg = bersihkanNomorInput(document.getElementById("input-nomor").value);
                 if (!waDieditManual && document.getElementById("input-wa").value.trim() === "") {
                     terapkanAutoFillWa(nomorSkrg, false);
@@ -589,7 +572,7 @@
 
                 panel.classList.add("open");
                 pageWrap.classList.remove("pb-36");
-                pageWrap.classList.add("pb-[390px]");
+                pageWrap.classList.add("pb-[350px]");
 
                 clearTimeout(dropdownOverflowTimer);
                 dropdownOverflowTimer = setTimeout(() => {
@@ -602,7 +585,7 @@
                     if (cardEl) {
                         setTimeout(() => {
                             const bar = document.getElementById("sticky-checkout-bar");
-                            const barTop = bar ? bar.getBoundingClientRect().top : (window.innerHeight - 320);
+                            const barTop = bar ? bar.getBoundingClientRect().top : (window.innerHeight - 300);
                             const cardRect = cardEl.getBoundingClientRect();
                             if (cardRect.bottom > barTop - 16) {
                                 window.scrollBy({
@@ -618,7 +601,7 @@
                 tutupDropdownRiwayat();
                 panel.classList.remove("dropdown-ready");
                 panel.classList.remove("open");
-                pageWrap.classList.remove("pb-[390px]");
+                pageWrap.classList.remove("pb-[350px]");
                 pageWrap.classList.add("pb-36");
             }
         }
@@ -947,7 +930,7 @@
             const cleanVal = bersihkanNomorInput(inp.value);
             if (inp.value !== cleanVal) inp.value = cleanVal;
 
-            // Cek apakah nomor yang diketik cocok persis dengan riwayat sebelumnya
+            // Cek secara diam-diam apakah nomor yang diketik cocok persis dengan riwayat sebelumnya
             if (cleanVal.length >= 8) {
                 const exact = bacaRiwayatPembeli().find(it => it && it.nomor === cleanVal && it.wa);
                 if (exact && !waDieditManual) {
@@ -995,20 +978,12 @@
             validasiForm();
         }
 
-        function bukaEditWaManual() {
-            const cekSama = document.getElementById("cek-wa-sama");
-            const inpWa = document.getElementById("input-wa");
-            cekSama.checked = false;
-            waDieditManual = true;
-            waAutoSource = "";
-            validasiForm();
-            setTimeout(() => inpWa.focus(), 60);
-        }
-
         function onInputWaManual() {
             const inpWa = document.getElementById("input-wa");
+            const cekSama = document.getElementById("cek-wa-sama");
             const cleanWa = bersihkanWaInput(inpWa.value);
             if (inpWa.value !== cleanWa) inpWa.value = cleanWa;
+            if (cekSama.checked) cekSama.checked = false;
             waDieditManual = true;
             waAutoSource = "";
             validasiForm();
@@ -1016,7 +991,9 @@
 
         function hapusWa() {
             const inpWa = document.getElementById("input-wa");
+            const cekSama = document.getElementById("cek-wa-sama");
             inpWa.value = "";
+            if (cekSama.checked) cekSama.checked = false;
             waDieditManual = true;
             waAutoSource = "";
             inpWa.focus();
@@ -1028,6 +1005,8 @@
                 const text = await navigator.clipboard.readText();
                 if (text) {
                     document.getElementById("input-wa").value = bersihkanWaInput(text);
+                    const cekSama = document.getElementById("cek-wa-sama");
+                    if (cekSama.checked) cekSama.checked = false;
                     waDieditManual = true;
                     waAutoSource = "";
                     validasiForm();
@@ -1041,54 +1020,39 @@
             const inpNomor = document.getElementById("input-nomor");
             const inpWa = document.getElementById("input-wa");
             const cekSama = document.getElementById("cek-wa-sama");
-            const wrapWaManual = document.getElementById("wrap-input-wa-manual");
-            const previewWaSama = document.getElementById("preview-wa-sama");
-            const teksPreviewWa = document.getElementById("teks-preview-wa-sama");
-            const badgeAuto = document.getElementById("badge-wa-auto");
             const hintWa = document.getElementById("hint-wa");
 
             const cleanNomor = bersihkanNomorInput(inpNomor.value);
             if (inpNomor.value !== cleanNomor) inpNomor.value = cleanNomor;
             document.getElementById("btn-clear-nomor").classList.toggle("hidden", cleanNomor.length === 0);
 
-            // Jika ceklis WA sama aktif (khusus non-PLN), sinkronkan nomor WA mengikuti nomor tujuan
+            // Jika ceklis WA sama aktif (khusus non-PLN), sinkronkan isi kotak WA mengikuti nomor tujuan
             const samaAktif = !isProviderPln() && cekSama.checked;
             if (samaAktif) {
                 inpWa.value = bersihkanWaInput(cleanNomor);
-                wrapWaManual.classList.add("hidden");
-                previewWaSama.classList.remove("hidden");
-                teksPreviewWa.innerText = cleanNomor || "(isi nomor tujuan dulu)";
-            } else {
-                wrapWaManual.classList.remove("hidden");
-                previewWaSama.classList.add("hidden");
             }
 
             const cleanWa = bersihkanWaInput(inpWa.value);
             if (inpWa.value !== cleanWa) inpWa.value = cleanWa;
             document.getElementById("btn-clear-wa").classList.toggle("hidden", cleanWa.length === 0);
 
-            // Tampilkan badge auto-fill bila memang terisi otomatis & belum diubah manual
-            if (waAutoSource && cleanWa !== "" && !waDieditManual) {
-                badgeAuto.innerText = waAutoSource === "nomor"
-                    ? "Dari transaksi nomor ini"
-                    : "Dari transaksi sebelumnya";
-                badgeAuto.classList.remove("hidden");
-            } else {
-                badgeAuto.classList.add("hidden");
-            }
-
-            // Validasi opsional nomor WA
+            // Validasi format nomor WA (kosong tetap diizinkan di sistem)
             const statusWa = cekValiditasWa(cleanWa);
             const waOk = samaAktif
                 ? (cleanNomor.length === 0 || statusWa.valid)
                 : statusWa.valid;
 
+            const waBorderNormal = "w-full bg-gray-800 border border-gray-600 rounded-xl py-2 pl-3 pr-20 text-sm font-semibold text-white tracking-wide focus:outline-none focus:border-emerald-500 transition";
+            const waBorderWarn = "w-full bg-gray-800 border border-amber-500/80 rounded-xl py-2 pl-3 pr-20 text-sm font-semibold text-white tracking-wide focus:outline-none focus:border-amber-400 transition";
+
             if (!waOk && cleanWa !== "") {
+                inpWa.className = waBorderWarn;
                 hintWa.innerText = samaAktif
-                    ? "Nomor tujuan belum berformat nomor WA (08xxxxxxxxxx). Hapus centang jika berbeda."
+                    ? "Nomor tujuan belum berformat WA (08xxxxxxxxxx). Hapus centang jika berbeda."
                     : statusWa.message;
                 hintWa.classList.remove("hidden");
             } else {
+                inpWa.className = waBorderNormal;
                 hintWa.classList.add("hidden");
             }
 
@@ -1187,4 +1151,3 @@
     </script>
 </body>
 </html>
-
