@@ -165,27 +165,29 @@
                                 <div id="list-riwayat-nomor" class="max-h-44 overflow-y-auto divide-y divide-gray-700/60"></div>
                             </div>
 
-                            <label id="label-nomor" for="input-nomor" class="block text-[11px] font-semibold text-gray-300 mb-1">
-                                Nomor Tujuan <span class="text-red-400">*</span>
+                            <label id="label-nomor" for="input-nomor" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-200 leading-none mb-1.5 uppercase">
+                                <i class="fas fa-mobile-alt text-blue-400 text-xs flex-shrink-0"></i>
+                                <span>NOMOR TUJUAN YANG MAU DIISI</span>
+                                <span class="text-red-400">*</span>
                             </label>
                             <div class="relative flex items-center">
                                 <input type="text" id="input-nomor" inputmode="numeric" autocomplete="off"
                                     onfocus="bukaDropdownRiwayat()"
                                     oninput="onInputNomorTujuan()"
                                     placeholder="081xxxxxxxxx"
-                                    class="w-full bg-gray-800 border border-gray-600 rounded-xl py-2 pl-3 pr-20 text-sm font-semibold text-white tracking-wide focus:outline-none focus:border-blue-500 transition">
-                                <div class="absolute right-1.5 flex items-center gap-1">
-                                    <button type="button" id="btn-clear-nomor" onclick="hapusNomor()" class="hidden w-7 h-7 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white flex items-center justify-center text-xs transition" title="Hapus">
+                                    class="w-full bg-gray-800 border border-gray-600 rounded-xl py-3.5 pl-3.5 pr-24 text-base font-bold text-white tracking-wide focus:outline-none focus:border-blue-500 transition">
+                                <div class="absolute right-2 flex items-center gap-1.5">
+                                    <button type="button" id="btn-clear-nomor" onclick="hapusNomor()" class="hidden w-8 h-8 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white flex items-center justify-center text-xs transition" title="Hapus">
                                         <i class="fas fa-times"></i>
                                     </button>
-                                    <button type="button" onclick="tempelNomor()" class="px-2 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600 text-blue-400 hover:text-white border border-blue-500/30 text-[10px] font-bold transition">
+                                    <button type="button" onclick="tempelNomor()" class="px-2.5 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600 text-blue-400 hover:text-white border border-blue-500/30 text-[11px] font-bold transition">
                                         Tempel
                                     </button>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Input 2: Nomor WhatsApp (Langsung di Bawah Nomor Tujuan) -->
+                        <!-- Input 2: Nomor WhatsApp (Langsung di Bawah Nomor Tujuan, ukuran tetap) -->
                         <div>
                             <div class="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 mb-1">
                                 <label for="input-wa" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-200 leading-none">
@@ -572,7 +574,7 @@
 
                 panel.classList.add("open");
                 pageWrap.classList.remove("pb-36");
-                pageWrap.classList.add("pb-[350px]");
+                pageWrap.classList.add("pb-[375px]");
 
                 clearTimeout(dropdownOverflowTimer);
                 dropdownOverflowTimer = setTimeout(() => {
@@ -585,7 +587,7 @@
                     if (cardEl) {
                         setTimeout(() => {
                             const bar = document.getElementById("sticky-checkout-bar");
-                            const barTop = bar ? bar.getBoundingClientRect().top : (window.innerHeight - 300);
+                            const barTop = bar ? bar.getBoundingClientRect().top : (window.innerHeight - 320);
                             const cardRect = cardEl.getBoundingClientRect();
                             if (cardRect.bottom > barTop - 16) {
                                 window.scrollBy({
@@ -601,7 +603,7 @@
                 tutupDropdownRiwayat();
                 panel.classList.remove("dropdown-ready");
                 panel.classList.remove("open");
-                pageWrap.classList.remove("pb-[350px]");
+                pageWrap.classList.remove("pb-[375px]");
                 pageWrap.classList.add("pb-36");
             }
         }
@@ -650,7 +652,7 @@
             document.getElementById("input-nomor").placeholder = placeholder;
 
             if (isProviderPln()) {
-                document.getElementById("label-nomor").innerHTML = 'ID Pelanggan / Nomor Meter <span class="text-red-400">*</span>';
+                document.getElementById("label-nomor").innerHTML = '<i class="fas fa-bolt text-amber-400 text-xs flex-shrink-0"></i><span>ID PELANGGAN / NOMOR METER</span><span class="text-red-400">*</span>';
                 document.getElementById("wrap-cek-wa-sama").classList.add("hidden");
             }
         }
@@ -1151,3 +1153,4 @@
     </script>
 </body>
 </html>
+
