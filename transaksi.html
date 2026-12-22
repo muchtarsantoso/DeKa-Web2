@@ -106,17 +106,17 @@
             </div>
         </section>
 
-        <!-- Banner Peringatan Maintenance Harian (23:30-00:30 WIB) -->
-        <section class="px-4 pt-3">
-            <div id="banner-maintenance" class="rounded-2xl p-3 border border-amber-500/40 bg-amber-950/30 transition-all">
+        <!-- Banner Peringatan Maintenance Harian (Hanya Muncul 23:30-00:30 WIB) -->
+        <section id="section-banner-maintenance" class="px-4 pt-3 hidden" hidden>
+            <div id="banner-maintenance" class="rounded-2xl p-3 border-2 maint-banner-active transition-all">
                 <div class="flex items-start gap-2.5">
-                    <div id="maint-icon-wrap" class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300 flex-shrink-0 mt-0.5">
-                        <i id="maint-icon" class="fas fa-clock text-xs"></i>
+                    <div id="maint-icon-wrap" class="w-7 h-7 rounded-lg bg-red-500/30 border border-red-300/70 flex items-center justify-center text-red-100 flex-shrink-0 mt-0.5">
+                        <i id="maint-icon" class="fas fa-exclamation-triangle text-xs animate-pulse"></i>
                     </div>
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5 flex-wrap">
-                            <p id="maint-title" class="text-[11px] font-bold text-amber-200 leading-tight">Info Maintenance Harian (23:30–00:30 WIB)</p>
-                            <span id="maint-badge-aktif" class="hidden inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-red-500/30 border border-red-400/70 text-red-100">
+                            <p id="maint-title" class="text-[11px] font-bold text-white leading-tight">SEDANG JAM MAINTENANCE (23:30–00:30 WIB)</p>
+                            <span id="maint-badge-aktif" class="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-red-500/30 border border-red-400/70 text-red-100">
                                 <span class="relative flex h-1.5 w-1.5">
                                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-300 opacity-90"></span>
                                     <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-red-200"></span>
@@ -124,8 +124,8 @@
                                 AKTIF
                             </span>
                         </div>
-                        <p id="maint-desc" class="text-[10px] text-amber-100/80 leading-relaxed mt-1">
-                            Transaksi di jam tersebut berpotensi mengalami kendala dari pusat. Jika dipastikan gagal karena maintenance (bukan salah nomor/ID), order akan otomatis dibuatkan ulang pukul 00:30 WIB dengan ID transaksi baru.
+                        <p id="maint-desc" class="text-[10px] text-amber-50 leading-relaxed mt-1">
+                            Pembayaran tetap bisa dilakukan &amp; order langsung dicoba sekali. Bila gagal karena maintenance (bukan salah nomor/ID), order otomatis dibuatkan ulang pukul 00:30 WIB dengan ID transaksi baru.
                         </p>
                     </div>
                 </div>
@@ -390,10 +390,21 @@
         // DETEKSI & BANNER JAM MAINTENANCE 23:30-00:30 WIB
         // ==========================================
         function getMenitWibSekarang() {
-            const now = new Date();
-            const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
-            const wibDate = new Date(utcMs + (7 * 60 * 60000));
-            return (wibDate.getHours() * 60) + wibDate.getMinutes();
+            try {
+                const parts = new Intl.DateTimeFormat("en-GB", {
+                    timeZone: "Asia/Jakarta",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false
+                }).formatToParts(new Date());
+                let jam = parseInt((parts.find(p => p.type === "hour") || {}).value || "0", 10) || 0;
+                const menit = parseInt((parts.find(p => p.type === "minute") || {}).value || "0", 10) || 0;
+                if (jam === 24) jam = 0;
+                return (jam * 60) + menit;
+            } catch (e) {
+                const wib = new Date(Date.now() + (7 * 60 * 60000));
+                return (wib.getUTCHours() * 60) + wib.getUTCMinutes();
+            }
         }
 
         function isJamMaintenanceWib() {
@@ -403,6 +414,7 @@
         }
 
         function updateBannerMaintenance() {
+            const section = document.getElementById("section-banner-maintenance");
             const banner = document.getElementById("banner-maintenance");
             const iconWrap = document.getElementById("maint-icon-wrap");
             const icon = document.getElementById("maint-icon");
@@ -414,6 +426,10 @@
 
             const aktif = isJamMaintenanceWib();
             if (aktif) {
+                if (section) {
+                    section.hidden = false;
+                    section.classList.remove("hidden");
+                }
                 banner.className = "rounded-2xl p-3 border-2 maint-banner-active transition-all";
                 iconWrap.className = "w-7 h-7 rounded-lg bg-red-500/30 border border-red-300/70 flex items-center justify-center text-red-100 flex-shrink-0 mt-0.5";
                 icon.className = "fas fa-exclamation-triangle text-xs animate-pulse";
@@ -427,14 +443,11 @@
                     statusProv.innerHTML = '<i class="fas fa-exclamation-triangle text-amber-300 animate-pulse"></i> Jam Maintenance • Auto-Retry 00:30 WIB';
                 }
             } else {
-                banner.className = "rounded-2xl p-3 border border-amber-500/40 bg-amber-950/30 transition-all";
-                iconWrap.className = "w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300 flex-shrink-0 mt-0.5";
-                icon.className = "fas fa-clock text-xs";
-                title.className = "text-[11px] font-bold text-amber-200 leading-tight";
-                title.innerText = "Info Maintenance Harian (23:30–00:30 WIB)";
+                if (section) {
+                    section.hidden = true;
+                    section.classList.add("hidden");
+                }
                 badgeAktif.classList.add("hidden");
-                desc.className = "text-[10px] text-amber-100/80 leading-relaxed mt-1";
-                desc.innerText = "Transaksi di jam tersebut berpotensi mengalami kendala dari pusat. Jika dipastikan gagal karena maintenance (bukan salah nomor/ID), order akan otomatis dibuatkan ulang pukul 00:30 WIB dengan ID transaksi baru.";
                 if (statusProv) {
                     statusProv.className = "text-xs text-blue-400 flex items-center gap-1.5 mt-0.5";
                     statusProv.innerHTML = '<i class="fas fa-bolt text-amber-400"></i> Proses Otomatis 24/7';
@@ -1446,9 +1459,8 @@
         bersihkanCacheOrderLama();
         inisialisasiHeaderProvider();
         updateBannerMaintenance();
-        setInterval(updateBannerMaintenance, 30000);
+        setInterval(updateBannerMaintenance, 10000);
         muatProdukInstan();
     </script>
 </body>
 </html>
-
