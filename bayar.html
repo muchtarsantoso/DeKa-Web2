@@ -50,17 +50,17 @@
 
     <div class="p-4 space-y-3.5">
 
-      <!-- BANNER MAINTENANCE HARIAN (23:30–00:30 WIB) -->
-      <div id="banner-maintenance-harian" class="bg-amber-500/10 border border-amber-500/25 rounded-2xl px-3.5 py-2.5 flex items-start gap-2.5">
-        <div id="banner-maint-ikon-wrap" class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center flex-shrink-0 mt-0.5">
-          <i id="banner-maint-ikon" class="fas fa-moon text-amber-400 text-xs"></i>
+      <!-- BANNER MAINTENANCE HARIAN (Hanya Muncul 23:30–00:30 WIB) -->
+      <div id="banner-maintenance-harian" class="hidden bg-orange-500/15 border border-orange-500/45 rounded-2xl px-3.5 py-2.5 flex items-start gap-2.5 shadow" hidden>
+        <div id="banner-maint-ikon-wrap" class="w-7 h-7 rounded-lg bg-orange-500/25 border border-orange-500/45 flex items-center justify-center flex-shrink-0 mt-0.5">
+          <i id="banner-maint-ikon" class="fas fa-tools text-orange-300 text-xs"></i>
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <p id="banner-maint-judul" class="text-[11px] font-bold text-amber-300 leading-snug">Info Maintenance Harian: 23:30–00:30 WIB</p>
-            <span id="banner-maint-badge" class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">INFO</span>
+            <p id="banner-maint-judul" class="text-[11px] font-extrabold text-orange-300 leading-snug">Sedang Jam Maintenance H2H (23:30–00:30 WIB)</p>
+            <span id="banner-maint-badge" class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-orange-500/25 text-orange-200 border border-orange-400/40">AKTIF</span>
           </div>
-          <p id="banner-maint-sub" class="text-[10px] text-amber-100/80 mt-0.5 leading-relaxed">
+          <p id="banner-maint-sub" class="text-[10px] text-orange-100/90 mt-0.5 leading-relaxed">
             Pembayaran lunas pada jam <b>23:30–00:30 WIB</b> tetap langsung dicoba 1x ke server. Jika gagal karena maintenance (bukan salah nomor/ID), otomatis dibuatkan duplikat ID baru pukul <b>00:30 WIB</b>.
           </p>
         </div>
@@ -584,25 +584,21 @@
 
       const info = getStatusJamMaintenanceWib();
       if (info.active) {
+        wrap.hidden = false;
         wrap.className = "bg-orange-500/15 border border-orange-500/45 rounded-2xl px-3.5 py-2.5 flex items-start gap-2.5 shadow";
-        ikonWrap.className = "w-7 h-7 rounded-lg bg-orange-500/25 border border-orange-500/45 flex items-center justify-center flex-shrink-0 mt-0.5";
-        ikon.className = "fas fa-tools text-orange-300 text-xs";
+        if (ikonWrap) ikonWrap.className = "w-7 h-7 rounded-lg bg-orange-500/25 border border-orange-500/45 flex items-center justify-center flex-shrink-0 mt-0.5";
+        if (ikon) ikon.className = "fas fa-tools text-orange-300 text-xs";
         judul.className = "text-[11px] font-extrabold text-orange-300 leading-snug";
         judul.innerText = "Sedang Jam Maintenance H2H (23:30–00:30 WIB)";
-        badge.className = "text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-orange-500/25 text-orange-200 border border-orange-400/40";
-        badge.innerText = `AKTIF • ${info.sisaMenit}m`;
+        if (badge) {
+          badge.className = "text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-orange-500/25 text-orange-200 border border-orange-400/40";
+          badge.innerText = `AKTIF • ${info.sisaMenit}m`;
+        }
         sub.className = "text-[10px] text-orange-100/90 mt-0.5 leading-relaxed";
         sub.innerHTML = `Sekarang <b>${info.jamLabel}</b>. Pembayaran yang lunas tetap langsung dicoba 1x ke server. Jika gagal karena maintenance (bukan salah nomor/ID), otomatis diduplikat dengan <b>ID Transaksi baru</b> pada <b>${info.estimasiLabel}</b>.`;
       } else {
-        wrap.className = "bg-amber-500/10 border border-amber-500/25 rounded-2xl px-3.5 py-2 flex items-center gap-2.5";
-        ikonWrap.className = "w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-500/25 flex items-center justify-center flex-shrink-0";
-        ikon.className = "fas fa-moon text-amber-400 text-[11px]";
-        judul.className = "text-[10px] font-bold text-amber-300 leading-snug";
-        judul.innerText = "Maintenance Harian: 23:30–00:30 WIB";
-        badge.className = "text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25";
-        badge.innerText = "INFO";
-        sub.className = "text-[10px] text-amber-100/75 mt-0.5 leading-snug";
-        sub.innerHTML = "Order lunas di jam tersebut tetap dicoba 1x; bila gagal karena maintenance, otomatis diduplikat pukul <b>00:30 WIB</b> dengan ID baru.";
+        wrap.hidden = true;
+        wrap.className = "hidden";
       }
     }
 
@@ -839,6 +835,7 @@
     let pollingDelayAktif = 4000;
     let timerInterval = null;
     let maintTimerInterval = null;
+    let maintBannerInterval = null;
     let maintTargetTimestamp = 0;
     let idBaruTautan = "";
     let sedangCreateOrderPromise = null;
@@ -1623,7 +1620,9 @@
     // 1. RENDER LANGSUNG SEMUA ELEMEN HALAMAN & PANEL ADMIN (0ms)
     function renderUIUtamaLangsung() {
       updateBannerMaintenanceHarian();
-      setInterval(updateBannerMaintenanceHarian, 30000);
+      if (!maintBannerInterval) {
+        maintBannerInterval = setInterval(updateBannerMaintenanceHarian, 10000);
+      }
 
       nomorTujuan = normalisasiNomorTujuan(nomorTujuan, detailAdminData.kode_produk || kodeProduk, providerNama) || "-";
       document.getElementById("header-id-trx").innerText = `#${idTrx || "-"}`;
@@ -2754,10 +2753,14 @@
       }
     }
 
+    // Perbarui visibilitas banner bila halaman dipulihkan dari bfcache
+    window.addEventListener("pageshow", function() {
+      updateBannerMaintenanceHarian();
+    });
+
     // Jalankan seketika
     renderUIUtamaLangsung();
     inisialisasiAlurPembayaran();
   </script>
 </body>
 </html>
-
