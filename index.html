@@ -155,22 +155,22 @@
       </div>
     </header>
 
-    <!-- Banner Peringatan Maintenance Harian (23:30 - 00:30 WIB) -->
-    <section id="section-banner-maintenance" class="px-4 pt-3">
-      <div id="banner-maintenance-card" class="bg-amber-500/10 border border-amber-500/35 rounded-2xl p-3 flex items-start gap-2.5 transition-all">
-        <div id="banner-maint-icon-wrap" class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/35 flex items-center justify-center flex-shrink-0 mt-0.5">
-          <i id="banner-maint-icon" class="fas fa-clock text-amber-300 text-sm"></i>
+    <!-- Banner Peringatan Maintenance Harian (Hanya Muncul 23:30 - 00:30 WIB) -->
+    <section id="section-banner-maintenance" class="px-4 pt-3 hidden" hidden>
+      <div id="banner-maintenance-card" class="bg-red-950/50 border border-red-400/90 rounded-2xl p-3 flex items-start gap-2.5 transition-all maint-banner-active">
+        <div id="banner-maint-icon-wrap" class="w-8 h-8 rounded-xl bg-red-500/25 border border-red-400/60 flex items-center justify-center flex-shrink-0 mt-0.5">
+          <i id="banner-maint-icon" class="fas fa-exclamation-triangle text-amber-300 text-sm animate-pulse"></i>
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h2 id="banner-maint-title" class="text-[11px] font-bold text-amber-200 leading-tight">Jadwal Maintenance Harian: 23:30–00:30 WIB</h2>
-            <span id="banner-maint-pill" class="hidden text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500 text-gray-950 flex-shrink-0">Aktif</span>
+            <h2 id="banner-maint-title" class="text-[11px] font-bold text-amber-200 leading-tight">Maintenance Server Aktif (23:30–00:30 WIB)</h2>
+            <span id="banner-maint-pill" class="inline-block text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-500 text-white flex-shrink-0">Aktif</span>
           </div>
           <p id="banner-maint-desc" class="text-[10px] text-amber-100/85 leading-relaxed mt-1">
-            Pembayaran pada jam <b>23:30–00:30 WIB</b> tetap langsung dicoba 1x ke server. Jika gagal karena maintenance (bukan salah nomor/ID, produk tidak tersedia, atau limit), otomatis dibuatkan <b>duplikat ID Transaksi baru pukul 00:30 WIB</b>.
+            Sedang jam maintenance <b>23:30–00:30 WIB</b>. Pesanan Anda <b>tetap langsung dicoba 1x</b> ke server. Jika gagal karena maintenance (bukan salah nomor/ID, produk tidak tersedia, atau limit), otomatis dibuatkan <b>duplikat ID Transaksi baru pukul 00:30 WIB</b>.
           </p>
           <div class="flex items-center justify-between gap-2 mt-1.5">
-            <span id="banner-maint-meta" class="text-[9px] font-mono text-amber-300/90">Status saat ini: Normal</span>
+            <span id="banner-maint-meta" class="text-[9px] font-mono text-amber-200 font-bold">Status: Maintenance</span>
             <button type="button" onclick="bukaModalPanduan()" class="text-[10px] font-bold text-amber-300 hover:text-white underline underline-offset-2 flex-shrink-0">
               Detail &amp; FAQ
             </button>
@@ -1347,12 +1347,7 @@
 
     function updateBannerMaintenance() {
       const info = getInfoMaintenanceWib();
-      const card = document.getElementById("banner-maintenance-card");
-      const iconWrap = document.getElementById("banner-maint-icon-wrap");
-      const icon = document.getElementById("banner-maint-icon");
-      const title = document.getElementById("banner-maint-title");
-      const pill = document.getElementById("banner-maint-pill");
-      const desc = document.getElementById("banner-maint-desc");
+      const section = document.getElementById("section-banner-maintenance");
       const meta = document.getElementById("banner-maint-meta");
 
       const hStatus = document.getElementById("header-status-toko");
@@ -1360,15 +1355,10 @@
       const hTeks = document.getElementById("header-status-teks");
 
       if (info.active) {
-        if (card) card.className = "bg-red-950/50 border border-red-400/90 rounded-2xl p-3 flex items-start gap-2.5 transition-all maint-banner-active";
-        if (iconWrap) iconWrap.className = "w-8 h-8 rounded-xl bg-red-500/25 border border-red-400/60 flex items-center justify-center flex-shrink-0 mt-0.5";
-        if (icon) icon.className = "fas fa-exclamation-triangle text-amber-300 text-sm animate-pulse";
-        if (title) title.textContent = "Maintenance Server Aktif (23:30–00:30 WIB)";
-        if (pill) {
-          pill.textContent = "Aktif";
-          pill.className = "inline-block text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-500 text-white flex-shrink-0";
+        if (section) {
+          section.classList.remove("hidden");
+          section.hidden = false;
         }
-        if (desc) desc.innerHTML = "Sedang jam maintenance <b>23:30–00:30 WIB</b>. Pesanan Anda <b>tetap langsung dicoba 1x</b> ke server. Jika gagal karena maintenance (bukan salah nomor/ID, produk tidak tersedia, atau limit), otomatis dibuatkan <b>duplikat ID Transaksi baru pukul 00:30 WIB</b>.";
         if (meta) {
           meta.textContent = `Status: Maintenance (${info.jamWib}) • Selesai dlm ${info.countdownStr}`;
           meta.className = "text-[9px] font-mono text-amber-200 font-bold";
@@ -1377,15 +1367,9 @@
         if (hDot) hDot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse flex-shrink-0";
         if (hTeks) hTeks.textContent = "Maintenance s/d 00:30";
       } else {
-        if (card) card.className = "bg-amber-500/10 border border-amber-500/35 rounded-2xl p-3 flex items-start gap-2.5 transition-all";
-        if (iconWrap) iconWrap.className = "w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/35 flex items-center justify-center flex-shrink-0 mt-0.5";
-        if (icon) icon.className = "fas fa-clock text-amber-300 text-sm";
-        if (title) title.textContent = "Jadwal Maintenance Harian: 23:30–00:30 WIB";
-        if (pill) pill.className = "hidden text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500 text-gray-950 flex-shrink-0";
-        if (desc) desc.innerHTML = "Pembayaran pada jam <b>23:30–00:30 WIB</b> tetap langsung dicoba 1x ke server. Jika gagal karena maintenance (bukan salah nomor/ID, produk tidak tersedia, atau limit), otomatis dibuatkan <b>duplikat ID Transaksi baru pukul 00:30 WIB</b>.";
-        if (meta) {
-          meta.textContent = `Status saat ini: Normal (${info.jamWib})`;
-          meta.className = "text-[9px] font-mono text-amber-300/90";
+        if (section) {
+          section.classList.add("hidden");
+          section.hidden = true;
         }
         if (hStatus) hStatus.className = "text-xs text-green-400 flex items-center gap-1 truncate";
         if (hDot) hDot.className = "w-2 h-2 rounded-full bg-green-500 animate-pulse flex-shrink-0";
