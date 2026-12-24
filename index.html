@@ -691,23 +691,14 @@
       </div>
     </section>
 
-    <!-- Banner Promo Slider -->
+       <!-- Banner Promo Slider -->
     <section class="p-4 pt-3">
       <div id="carousel-banner-wrap" class="relative w-full overflow-hidden rounded-2xl shadow-lg h-36 border border-gray-700">
-        <div id="carousel-inner" class="flex transition-transform duration-500 ease-in-out w-full h-full">
-          <div class="w-full h-full flex-shrink-0">
-            <img src="banner1.png" alt="Flash Sale Kuota" class="w-full h-full object-cover">
-          </div>
-          <div class="w-full h-full flex-shrink-0">
-            <img src="banner2.png" alt="Top Up E-Wallet" class="w-full h-full object-cover">
-          </div>
-        </div>
-        <div class="absolute bottom-2 w-full flex justify-center gap-1.5 z-10">
-          <span class="w-2 h-2 rounded-full bg-white/80 transition-all dot-indicator shadow"></span>
-          <span class="w-2 h-2 rounded-full bg-white/30 transition-all dot-indicator shadow"></span>
-        </div>
+        <div id="carousel-inner" class="flex transition-transform duration-500 ease-in-out w-full h-full"></div>
+        <div id="carousel-dots" class="absolute bottom-2 w-full flex justify-center gap-1.5 z-10"></div>
       </div>
     </section>
+
 
     <!-- Menu Utama / Category Grid -->
     <section class="px-4 py-2">
@@ -2346,22 +2337,52 @@
       el.classList.remove(displayType);
     }
 
-    // ====================================================================
+       // ====================================================================
     // CAROUSEL BANNER PROMO
     // ====================================================================
+    let carouselTimer = null;
+
     function mulaiCarousel() {
       const inner = document.getElementById("carousel-inner");
-      const dots = document.querySelectorAll(".dot-indicator");
-      if (!inner || !dots.length) return;
-      const total = dots.length;
+      const dotsWrap = document.getElementById("carousel-dots");
+      if (!inner || !dotsWrap) return;
+
+      const daftarBanner = [
+        { src: "banner1.png", alt: "Top Up Cepat DeKa Reload" },
+        { src: "banner2.png", alt: "Top Up E-Wallet" },
+        { src: "banner3.png", alt: "Paket Data Hemat" },
+        { src: "banner4.png", alt: "Isi Pulsa Instan" },
+        { src: "banner5.png", alt: "Token PLN 24 Jam" },
+        { src: "banner6.png", alt: "Bayar Pakai QRIS" },
+        { src: "banner7.png", alt: "Notifikasi WA Real-Time" },
+        { src: "banner8.png", alt: "Aman & Terpercaya" },
+        { src: "banner9.png", alt: "Bantuan CS Admin" },
+        { src: "banner10.png", alt: "Info Maintenance Harian" }
+      ];
+
+      inner.innerHTML = daftarBanner.map(b => `
+        <div class="w-full h-full flex-shrink-0">
+          <img src="${escapeHtml(b.src)}" alt="${escapeHtml(b.alt)}" class="w-full h-full object-cover object-center">
+        </div>
+      `).join("");
+
+      dotsWrap.innerHTML = daftarBanner.map((_, idx) => `
+        <span class="w-1.5 h-1.5 rounded-full transition-all dot-indicator shadow ${idx === 0 ? "bg-white/90 w-3" : "bg-white/35"}"></span>
+      `).join("");
+
+      const dots = dotsWrap.querySelectorAll(".dot-indicator");
+      const total = daftarBanner.length;
       if (total <= 1) return;
 
-      setInterval(() => {
+      carouselIndex = 0;
+      if (carouselTimer) clearInterval(carouselTimer);
+      carouselTimer = setInterval(() => {
         carouselIndex = (carouselIndex + 1) % total;
         inner.style.transform = `translateX(-${carouselIndex * 100}%)`;
         dots.forEach((dot, idx) => {
-          dot.classList.toggle("bg-white/80", idx === carouselIndex);
-          dot.classList.toggle("bg-white/30", idx !== carouselIndex);
+          dot.classList.toggle("bg-white/90", idx === carouselIndex);
+          dot.classList.toggle("w-3", idx === carouselIndex);
+          dot.classList.toggle("bg-white/35", idx !== carouselIndex);
         });
       }, 4200);
     }
