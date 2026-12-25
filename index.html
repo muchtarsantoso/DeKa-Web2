@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#111827">
   <title>DeKa Reload - Top Up &amp; Payment</title>
-    <script>
+      <script>
     (function () {
       try {
         var t = (localStorage.getItem("deka_site_theme_v1") || "default").toLowerCase().trim();
@@ -16,10 +16,39 @@
           sanji: "#14120b",
           barca: "#0b1530"
         };
-        if (themeColors[t]) {
-          document.documentElement.setAttribute("data-theme", t);
+        var activeTheme = themeColors[t] ? t : "default";
+        if (themeColors[activeTheme]) {
+          document.documentElement.setAttribute("data-theme", activeTheme);
           var mc = document.querySelector('meta[name="theme-color"]');
-          if (mc) mc.setAttribute("content", themeColors[t]);
+          if (mc) mc.setAttribute("content", themeColors[activeTheme]);
+        }
+        var bgRaw = localStorage.getItem("deka_site_bg_v1");
+        if (bgRaw) {
+          var bgMap = JSON.parse(bgRaw);
+          var entry = bgMap && bgMap[activeTheme];
+          if (entry && typeof entry === "object") {
+            var root = document.documentElement;
+            var url = (entry.url || "").toString().trim();
+            var safeUrl = url && !/[\s"'()<>{};\\]/.test(url) && (/^https?:\/\/.+/i.test(url) || (/^[a-zA-Z0-9._\-\/]+\.(?:jpg|jpeg|png|webp|gif)$/i.test(url) && url.indexOf("..") === -1));
+            if (safeUrl) {
+              root.setAttribute("data-has-custom-bg", "1");
+              root.style.setProperty("--bg-image", 'url("' + url + '")');
+            }
+            if (entry.position) root.style.setProperty("--bg-pos", entry.position);
+            if (entry.size === "contain" || entry.size === "cover") root.style.setProperty("--bg-size", entry.size);
+            if (entry.overlay !== null && entry.overlay !== undefined && entry.overlay !== "") {
+              var pct = Math.max(0, Math.min(85, Math.round(Number(entry.overlay))));
+              if (!isNaN(pct)) {
+                var a = pct / 100;
+                var isLight = (entry.overlay_mode === "light") || (entry.overlay_mode !== "dark" && activeTheme === "nika");
+                var rgb = isLight ? "248, 250, 252" : "10, 14, 20";
+                var ov = pct === 0
+                  ? "linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 100%)"
+                  : "linear-gradient(180deg, rgba(" + rgb + "," + Math.max(0, a - 0.14).toFixed(2) + ") 0%, rgba(" + rgb + "," + a.toFixed(2) + ") 55%, rgba(" + rgb + "," + Math.min(0.95, a + 0.16).toFixed(2) + ") 100%)";
+                root.style.setProperty("--bg-overlay", ov);
+              }
+            }
+          }
         }
       } catch (e) {}
     })();
@@ -272,12 +301,35 @@
       --card-inset: rgba(237, 187, 0, 0.16);
     }
 
+        /* Default theme saat memakai custom background */
+    html[data-has-custom-bg="1"]:not([data-theme]) {
+      --bg-page: #111827;
+      --bg-container: rgba(17, 24, 39, 0.30);
+      --bg-overlay: linear-gradient(180deg, rgba(10, 14, 20, 0.48) 0%, rgba(17, 24, 39, 0.65) 55%, rgba(10, 14, 20, 0.84) 100%);
+    }
+    html[data-has-custom-bg="1"]:not([data-theme]) #page-wrapper {
+      background-color: var(--bg-container) !important;
+    }
+    html[data-has-custom-bg="1"]:not([data-theme]) #page-wrapper > header,
+    html[data-has-custom-bg="1"]:not([data-theme]) #page-wrapper > nav {
+      background-color: rgba(17, 24, 39, 0.86) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    html[data-has-custom-bg="1"]:not([data-theme]) #grid-produk-utama a > div,
+    html[data-has-custom-bg="1"]:not([data-theme]) #card-info-layanan {
+      background-color: rgba(31, 41, 55, 0.86) !important;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
     /* Background gambar mobile-safe (tidak glitch saat scroll di iOS/Android) */
     html[data-theme="doom"],
     html[data-theme="ironman"],
     html[data-theme="nika"],
     html[data-theme="sanji"],
-    html[data-theme="barca"] {
+    html[data-theme="barca"],
+    html[data-has-custom-bg="1"] {
       background-color: var(--bg-page);
       min-height: 100%;
     }
@@ -285,18 +337,26 @@
     html[data-theme="ironman"] body,
     html[data-theme="nika"] body,
     html[data-theme="sanji"] body,
-    html[data-theme="barca"] body {
+    html[data-theme="barca"] body,
+    html[data-has-custom-bg="1"] body {
       background-color: transparent !important;
-      color: var(--text-primary) !important;
       position: relative;
       z-index: 0;
       min-height: 100vh;
+    }
+    html[data-theme="doom"] body,
+    html[data-theme="ironman"] body,
+    html[data-theme="nika"] body,
+    html[data-theme="sanji"] body,
+    html[data-theme="barca"] body {
+      color: var(--text-primary) !important;
     }
     html[data-theme="doom"] body::before,
     html[data-theme="ironman"] body::before,
     html[data-theme="nika"] body::before,
     html[data-theme="sanji"] body::before,
-    html[data-theme="barca"] body::before {
+    html[data-theme="barca"] body::before,
+    html[data-has-custom-bg="1"] body::before {
       content: "";
       position: fixed;
       inset: 0;
@@ -306,8 +366,8 @@
       pointer-events: none;
       background-color: var(--bg-page);
       background-image: var(--bg-overlay), var(--bg-image);
-      background-size: cover;
-      background-position: center center;
+      background-size: var(--bg-size, cover);
+      background-position: var(--bg-pos, center center);
       background-repeat: no-repeat;
     }
 
@@ -488,10 +548,11 @@
       color: var(--text-muted) !important;
     }
 
-    /* Modal Dialog Overlay (Login, PG, Tema, Detail, Edit, Duplikat, Hapus, Panduan, Password) */
+        /* Modal Dialog Overlay (Login, PG, Tema, Background, Detail, Edit, Duplikat, Hapus, Panduan, Password) */
     html[data-theme] #modal-login-admin,
     html[data-theme] #modal-pg-admin,
     html[data-theme] #modal-tema,
+    html[data-theme] #modal-background,
     html[data-theme] #modal-detail-struk-lap,
     html[data-theme] #modal-detail-trx-admin,
     html[data-theme] #modal-edit-trx,
@@ -501,9 +562,10 @@
     html[data-theme] #modal-password {
       background-color: var(--modal-backdrop) !important;
     }
-    html[data-theme] #modal-login-admin > div,
+        html[data-theme] #modal-login-admin > div,
     html[data-theme] #modal-pg-admin > div,
     html[data-theme] #modal-tema > div,
+    html[data-theme] #modal-background > div,
     html[data-theme] #modal-detail-struk-lap > div,
     html[data-theme] #modal-detail-trx-admin > div,
     html[data-theme] #modal-edit-trx > div,
@@ -514,9 +576,10 @@
       background-color: var(--modal-bg) !important;
       box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 var(--card-inset);
     }
-    html[data-theme] #modal-login-admin > div,
+        html[data-theme] #modal-login-admin > div,
     html[data-theme] #modal-pg-admin > div,
     html[data-theme] #modal-tema > div,
+    html[data-theme] #modal-background > div,
     html[data-theme] #modal-detail-struk-lap > div,
     html[data-theme] #modal-detail-trx-admin > div,
     html[data-theme] #modal-edit-trx > div,
@@ -525,9 +588,10 @@
     html[data-theme] #modal-password > div {
       border-color: var(--border-strong) !important;
     }
-    html[data-theme] #modal-login-admin h3,
+        html[data-theme] #modal-login-admin h3,
     html[data-theme] #modal-pg-admin h3,
     html[data-theme] #modal-tema h3,
+    html[data-theme] #modal-background h3,
     html[data-theme] #modal-detail-struk-lap h3,
     html[data-theme] #modal-detail-trx-admin h3,
     html[data-theme] #modal-edit-trx h3,
@@ -561,9 +625,14 @@
     }
 
     /* Input, Select, Textarea di Semua Modal */
-    html[data-theme] #input-cari-trx,
+        html[data-theme] #input-cari-trx,
     html[data-theme] #login-identifier,
     html[data-theme] #login-password,
+    html[data-theme] #bg-theme-select,
+    html[data-theme] #bg-url-input,
+    html[data-theme] #bg-pos-select,
+    html[data-theme] #bg-size-select,
+    html[data-theme] #bg-overlay-mode,
     html[data-theme] #edit-trx-nomor,
     html[data-theme] #edit-trx-no-wa,
     html[data-theme] #edit-trx-modal,
@@ -691,9 +760,11 @@
     html[data-theme="nika"] #grid-produk-utama a > span {
       text-shadow: 0 1px 5px rgba(255, 255, 255, 0.94);
     }
-    html[data-theme="nika"] #modal-login-admin > div,
+        html[data-theme="nika"] #modal-login-admin > div,
     html[data-theme="nika"] #modal-pg-admin > div,
     html[data-theme="nika"] #modal-tema > div,
+    html[data-theme="nika"] #modal-background > div,
+
     html[data-theme="nika"] #modal-detail-struk-lap > div,
     html[data-theme="nika"] #modal-detail-trx-admin > div,
     html[data-theme="nika"] #modal-edit-trx > div,
@@ -748,7 +819,8 @@
       color: #1e40af !important;
     }
     /* Pertahankan teks putih pada tombol solid, badge aktif, dan tab aktif */
-    html[data-theme="nika"] #btn-submit-login,
+        html[data-theme="nika"] #btn-submit-login,
+    html[data-theme="nika"] #btn-bg-simpan,
     html[data-theme="nika"] #lap-struk-link-bayar,
     html[data-theme="nika"] #btn-simpan-edit-trx,
     html[data-theme="nika"] #btn-dup-pending,
@@ -891,12 +963,20 @@
 
               <div class="border-t border-gray-700/80 my-1"></div>
 
-              <button id="menu-item-tema" onclick="bukaModalTema()" class="hidden w-full px-4 py-2.5 text-left hover:bg-gray-700/80 flex items-center justify-between text-gray-200 font-medium transition">
+                            <button id="menu-item-tema" onclick="bukaModalTema()" class="hidden w-full px-4 py-2.5 text-left hover:bg-gray-700/80 flex items-center justify-between text-gray-200 font-medium transition">
                 <span class="flex items-center gap-3">
                   <i class="fas fa-palette w-4 text-center text-amber-400"></i>
                   <span>Tema Website</span>
                 </span>
                 <span id="badge-menu-tema" class="text-[9px] bg-blue-500/20 text-blue-300 border border-blue-500/30 px-1.5 py-0.5 rounded uppercase">Default</span>
+              </button>
+
+              <button id="menu-item-background" onclick="bukaModalBackground()" class="hidden w-full px-4 py-2.5 text-left hover:bg-gray-700/80 flex items-center justify-between text-gray-200 font-medium transition">
+                <span class="flex items-center gap-3">
+                  <i class="fas fa-image w-4 text-center text-pink-400"></i>
+                  <span>Background Web</span>
+                </span>
+                <span id="badge-menu-bg" class="text-[9px] bg-gray-700/80 text-gray-300 border border-gray-600 px-1.5 py-0.5 rounded uppercase">Bawaan</span>
               </button>
 
               <a href="https://wa.me/628811168230?text=Halo%20Admin%20DeKa%20Reload,%20saya%20butuh%20bantuan%20transaksi." target="_blank" onclick="tutupMenuUtama()" class="w-full px-4 py-2.5 text-left hover:bg-gray-700/80 flex items-center gap-3 text-gray-200 font-medium transition">
@@ -1218,16 +1298,150 @@
           </button>
         </div>
 
-                <div id="tema-feedback-box" class="hidden mt-3.5 rounded-xl p-2.5 text-[11px] font-semibold border leading-relaxed"></div>
+                        <div id="tema-feedback-box" class="hidden mt-3.5 rounded-xl p-2.5 text-[11px] font-semibold border leading-relaxed"></div>
 
-        <p class="mt-4 pt-3 border-t border-gray-700/80 text-[10px] text-gray-400 leading-relaxed flex items-start gap-2">
+        <button type="button" onclick="tutupModalTema(); bukaModalBackground();" class="w-full mt-3.5 bg-pink-600/20 hover:bg-pink-600/35 border border-pink-500/40 text-pink-300 font-bold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-2 active:scale-[0.99]">
+          <i class="fas fa-image"></i>
+          <span>Atur / Ganti Background Web</span>
+        </button>
+
+        <p class="mt-3 pt-3 border-t border-gray-700/80 text-[10px] text-gray-400 leading-relaxed flex items-start gap-2">
           <i class="fas fa-globe text-blue-400 mt-0.5 flex-shrink-0"></i>
           <span>Tersimpan global di server &amp; otomatis diterapkan ke <b>semua perangkat</b> pengunjung. Pastikan file <b>bg-doom.jpg</b>, <b>bg-ironman.jpg</b>, <b>bg-nika.png</b>, <b>bg-sanji.png</b>, dan <b>bg-barca.png</b> berada di folder yang sama dengan <b>index.html</b>.</span>
         </p>
       </div>
     </div>
 
-    <!-- MODAL LOGIN ADMIN -->
+    <!-- MODAL PENGATURAN BACKGROUND WEBSITE (KHUSUS ADMIN) -->
+    <div id="modal-background" class="fixed inset-0 bg-gray-900/95 z-[76] hidden flex-col items-center justify-center p-4 backdrop-blur-sm">
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 w-full max-w-sm shadow-2xl relative animate-struk max-h-[92vh] overflow-y-auto space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-pink-500/20 border border-pink-500/35 flex items-center justify-center flex-shrink-0">
+              <i class="fas fa-image text-pink-400 text-base"></i>
+            </div>
+            <div class="min-w-0">
+              <h3 class="font-bold text-base text-white leading-tight truncate">Background Web</h3>
+              <p class="text-[10px] text-gray-400 mt-0.5 truncate">Status: <b id="bg-status-label" class="text-pink-300">Bawaan</b></p>
+            </div>
+          </div>
+          <button type="button" onclick="tutupModalBackground()" class="w-8 h-8 rounded-lg bg-gray-900 hover:bg-gray-700 border border-gray-700 text-gray-400 hover:text-white flex items-center justify-center transition">
+            <i class="fas fa-times text-sm"></i>
+          </button>
+        </div>
+
+        <!-- Pilih Target Tema -->
+        <div>
+          <label for="bg-theme-select" class="text-[11px] font-semibold text-gray-300 block mb-1">Target Tema</label>
+          <select id="bg-theme-select" onchange="onGantiTemaTargetBg()" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2.5 text-xs font-bold text-white focus:outline-none focus:border-pink-500">
+            <option value="default">Default (Gelap Klasik)</option>
+            <option value="doom">Doctor Doom</option>
+            <option value="ironman">Iron Man</option>
+            <option value="nika">Luffy Nika (Terang)</option>
+            <option value="sanji">Sanji</option>
+            <option value="barca">Barca</option>
+          </select>
+        </div>
+
+        <!-- Live Preview -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[10px] text-gray-400">
+            <span>Pratinjau Tampilan</span>
+            <span id="bg-preview-source" class="font-mono text-gray-400 truncate max-w-[60%]">Bawaan</span>
+          </div>
+          <div id="bg-preview-box" class="w-full h-32 rounded-xl border border-gray-600 bg-gray-900 flex items-center justify-center overflow-hidden relative" style="background-size:cover; background-position:center center; background-repeat:no-repeat;">
+            <span id="bg-preview-placeholder" class="text-[11px] text-gray-400 text-center px-3">Tidak ada gambar background</span>
+            <span id="bg-preview-sample-card" class="hidden bg-gray-800/85 border border-white/20 rounded-lg px-3 py-1.5 text-[10px] font-bold text-white shadow">Contoh Tampilan Kartu</span>
+          </div>
+        </div>
+
+        <!-- Upload Gambar dari HP / Komputer -->
+        <div class="bg-gray-900/80 border border-gray-700 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-[11px] font-bold text-white">Upload dari Galeri / File</label>
+            <button type="button" id="btn-bg-batal-file" onclick="batalFileBg()" class="hidden text-[10px] text-red-400 hover:underline font-semibold">Batalkan File</button>
+          </div>
+          <input type="file" id="bg-file-input" accept="image/jpeg,image/png,image/webp,image/gif" onchange="onPilihFileBg(event)" class="hidden">
+          <button type="button" onclick="document.getElementById('bg-file-input').click()" class="w-full py-2.5 px-3 rounded-xl bg-gray-800 hover:bg-gray-700 border border-dashed border-pink-400/60 text-pink-300 text-xs font-bold flex items-center justify-center gap-2 transition active:scale-[0.99]">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <span id="bg-file-btn-label">Pilih Gambar (JPG / PNG / WebP / GIF)</span>
+          </button>
+          <p id="bg-file-info" class="text-[10px] text-gray-400 leading-snug">Otomatis dikompres di browser &amp; tersimpan di folder Google Drive <b>DeKa Reload Backgrounds</b>.</p>
+        </div>
+
+        <!-- Input URL Manual -->
+        <div>
+          <label for="bg-url-input" class="text-[11px] font-semibold text-gray-300 block mb-1">Atau Tempel URL / Nama File <span class="text-gray-500 font-normal">(opsional)</span></label>
+          <input type="text" id="bg-url-input" oninput="onInputSettingBg()" placeholder="https://... / link Google Drive / bg-baru.jpg" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2.5 text-[11px] font-mono text-white focus:outline-none focus:border-pink-500">
+        </div>
+
+        <!-- Posisi & Ukuran -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="bg-pos-select" class="text-[11px] font-semibold text-gray-300 block mb-1">Posisi</label>
+            <select id="bg-pos-select" onchange="onInputSettingBg()" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2 text-xs text-white focus:outline-none focus:border-pink-500">
+              <option value="center center">Tengah</option>
+              <option value="center top">Atas</option>
+              <option value="center bottom">Bawah</option>
+              <option value="left center">Kiri</option>
+              <option value="right center">Kanan</option>
+            </select>
+          </div>
+          <div>
+            <label for="bg-size-select" class="text-[11px] font-semibold text-gray-300 block mb-1">Ukuran</label>
+            <select id="bg-size-select" onchange="onInputSettingBg()" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2 text-xs text-white focus:outline-none focus:border-pink-500">
+              <option value="cover">Penuh (Cover)</option>
+              <option value="contain">Utuh (Contain)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Pengaturan Overlay -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-[11px] font-semibold text-gray-300 flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" id="bg-overlay-default" checked onchange="onInputSettingBg()" class="accent-pink-500">
+              <span>Overlay bawaan tema</span>
+            </label>
+            <span id="bg-overlay-val" class="text-[10px] font-mono text-pink-300 font-bold">Bawaan</span>
+          </div>
+          <div id="bg-overlay-controls" class="hidden space-y-2">
+            <input type="range" id="bg-overlay-range" min="0" max="85" step="5" value="60" oninput="onInputSettingBg()" class="w-full accent-pink-500">
+            <select id="bg-overlay-mode" onchange="onInputSettingBg()" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2 text-xs text-white focus:outline-none focus:border-pink-500">
+              <option value="auto">Warna Lapisan: Otomatis (sesuai tema)</option>
+              <option value="dark">Warna Lapisan: Gelap</option>
+              <option value="light">Warna Lapisan: Terang (Putih)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Terapkan ke semua tema -->
+        <label class="flex items-center gap-2 bg-gray-900/70 border border-gray-700 rounded-xl px-3 py-2 cursor-pointer text-[11px] text-gray-200">
+          <input type="checkbox" id="bg-apply-all" class="accent-pink-500">
+          <span>Terapkan background ini ke <b>semua tema</b></span>
+        </label>
+
+        <div id="bg-feedback-box" class="hidden mt-3.5 rounded-xl p-2.5 text-[11px] font-semibold border leading-relaxed"></div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="btn-bg-reset" onclick="resetBackgroundAdmin()" class="bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2.5 px-3 rounded-xl text-xs transition active:scale-95">
+            Reset
+          </button>
+          <button type="button" id="btn-bg-simpan" onclick="simpanBackgroundAdmin()" class="flex-1 bg-pink-600 hover:bg-pink-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-2 active:scale-95">
+            <i class="fas fa-save"></i>
+            <span>Simpan Background</span>
+          </button>
+        </div>
+
+        <p class="pt-2 border-t border-gray-700/80 text-[10px] text-gray-400 leading-relaxed flex items-start gap-2">
+          <i class="fas fa-globe text-pink-400 mt-0.5 flex-shrink-0"></i>
+          <span>Tersimpan global di server &amp; otomatis tampil di <b>Beranda, Transaksi, dan Detail Pembayaran</b> semua pengunjung.</span>
+        </p>
+      </div>
+    </div>
+
+    <!-- MODAL LOGIN ADMIN →
+
     <div id="modal-login-admin" class="fixed inset-0 bg-gray-900/95 z-[75] hidden flex-col items-center justify-center p-4 backdrop-blur-sm">
       <div class="bg-gray-800 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative animate-struk">
         <button onclick="tutupModalLogin()" class="absolute top-3.5 right-4 text-gray-400 hover:text-white text-lg"><i class="fas fa-times"></i></button>
@@ -1917,7 +2131,16 @@
     const RIWAYAT_PHP_URL = "https://api.deka-web.online/riwayat.php";
     const LAPORAN_PHP_URL = "https://api.deka-web.online/laporan.php";
 
-    const SITE_THEME_KEY = "deka_site_theme_v1";
+        const SITE_THEME_KEY = "deka_site_theme_v1";
+    const SITE_BG_KEY = "deka_site_bg_v1";
+    const SITE_BG_BUILTINS = {
+      default: "",
+      doom: "bg-doom.jpg",
+      ironman: "bg-ironman.jpg",
+      nika: "bg-nika.png",
+      sanji: "bg-sanji.png",
+      barca: "bg-barca.png"
+    };
     const ADMIN_TOKEN_KEY = "deka_admin_session_token";
     const ADMIN_SALDO_CACHE_KEY = "deka_admin_last_saldo_v1";
     const ADMIN_PG_CACHE_KEY = "deka_admin_active_pg_v1";
@@ -2000,11 +2223,14 @@
     let pgConfigState = null;
     let pgSedangGanti = false;
 
-    // State Tema Website Global
+        // State Tema Website Global
     let serverSiteThemeState = null;
     let temaSedangGanti = false;
     let temaSyncSedangJalan = false;
 
+    // State Custom Background Global
+    let bgSedangSimpan = false;
+    let bgPendingFile = null; // { base64, name, mime, previewUrl, sizeKb }
     // State Template Telegram Admin
     let tgData = null;
     let tgDraft = null;
@@ -2087,6 +2313,89 @@
       });
     }
 
+        function normalisasiBgUrlClient(rawUrl) {
+      const s = (rawUrl || "").toString().trim();
+      if (!s) return "";
+      if (/[\s"'()<>{};\\]/.test(s)) return "";
+      const m1 = s.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]{10,})/i);
+      if (m1 && m1[1]) return "https://lh3.googleusercontent.com/d/" + m1[1];
+      const m2 = s.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]{10,})/i);
+      if (m2 && m2[1]) return "https://lh3.googleusercontent.com/d/" + m2[1];
+      if (/^https?:\/\/.+/i.test(s)) return s;
+      if (/^[a-zA-Z0-9._\-\/]+\.(?:jpg|jpeg|png|webp|gif)$/i.test(s) && s.indexOf("..") === -1) return s;
+      return "";
+    }
+
+    function buatOverlayBgCss(themeName, overlayVal, overlayMode) {
+      if (overlayVal === null || overlayVal === undefined || overlayVal === "") return "";
+      let pct = Number(overlayVal);
+      if (!isFinite(pct)) return "";
+      pct = Math.max(0, Math.min(85, Math.round(pct)));
+      if (pct === 0) return "linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 100%)";
+      const a = pct / 100;
+      const mode = (overlayMode || "auto").toString().toLowerCase();
+      const isLight = (mode === "light") || (mode !== "dark" && themeName === "nika");
+      const rgb = isLight ? "248, 250, 252" : "10, 14, 20";
+      return `linear-gradient(180deg, rgba(${rgb}, ${Math.max(0, a - 0.14).toFixed(2)}) 0%, rgba(${rgb}, ${a.toFixed(2)}) 55%, rgba(${rgb}, ${Math.min(0.95, a + 0.16).toFixed(2)}) 100%)`;
+    }
+
+    function getSavedSiteBgConfig() {
+      try {
+        const raw = localStorage.getItem(SITE_BG_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function syncBgMenuBadge() {
+      const badge = document.getElementById("badge-menu-bg");
+      if (!badge) return;
+      const cfg = getSavedSiteBgConfig();
+      const entry = cfg[getSavedSiteTheme()];
+      const isCustom = Boolean(entry && (entry.url || (entry.overlay !== null && entry.overlay !== undefined) || (entry.position && entry.position !== "center center") || (entry.size && entry.size !== "cover")));
+      badge.textContent = isCustom ? "Custom" : "Bawaan";
+      badge.className = isCustom
+        ? "text-[9px] bg-pink-500/20 text-pink-300 border border-pink-500/35 px-1.5 py-0.5 rounded uppercase flex-shrink-0"
+        : "text-[9px] bg-gray-700/80 text-gray-300 border border-gray-600 px-1.5 py-0.5 rounded uppercase flex-shrink-0";
+    }
+
+    function applySiteBgForTheme(themeName, bgConfigOpt) {
+      const theme = normalizeSiteTheme(themeName);
+      const cfg = (bgConfigOpt && typeof bgConfigOpt === "object") ? bgConfigOpt : getSavedSiteBgConfig();
+      const entry = cfg[theme];
+      const root = document.documentElement;
+
+      root.removeAttribute("data-has-custom-bg");
+      root.style.removeProperty("--bg-image");
+      root.style.removeProperty("--bg-pos");
+      root.style.removeProperty("--bg-size");
+      root.style.removeProperty("--bg-overlay");
+
+      if (entry && typeof entry === "object") {
+        const safeUrl = normalisasiBgUrlClient(entry.url || "");
+        if (safeUrl) {
+          root.setAttribute("data-has-custom-bg", "1");
+          root.style.setProperty("--bg-image", `url("${safeUrl}")`);
+        }
+        if (entry.position) root.style.setProperty("--bg-pos", entry.position);
+        if (entry.size === "contain" || entry.size === "cover") root.style.setProperty("--bg-size", entry.size);
+        const ov = buatOverlayBgCss(theme, entry.overlay, entry.overlay_mode);
+        if (ov) root.style.setProperty("--bg-overlay", ov);
+      }
+      syncBgMenuBadge();
+    }
+
+    function saveSiteBgConfig(bgConfigObj) {
+      const clean = (bgConfigObj && typeof bgConfigObj === "object" && !Array.isArray(bgConfigObj)) ? bgConfigObj : {};
+      try {
+        localStorage.setItem(SITE_BG_KEY, JSON.stringify(clean));
+      } catch (e) {}
+      applySiteBgForTheme(getSavedSiteTheme(), clean);
+      return clean;
+    }
+
     function applySiteTheme(themeName) {
       const theme = normalizeSiteTheme(themeName);
       const meta = SITE_THEME_META[theme] || SITE_THEME_META.default;
@@ -2099,11 +2408,12 @@
       if (metaColor) {
         metaColor.setAttribute("content", meta.metaColor);
       }
+      applySiteBgForTheme(theme, getSavedSiteBgConfig());
       syncThemeUI(theme);
       return theme;
     }
 
-        function saveSiteTheme(themeName) {
+    function saveSiteTheme(themeName) {
       const theme = normalizeSiteTheme(themeName);
       try {
         localStorage.setItem(SITE_THEME_KEY, theme);
@@ -2112,7 +2422,7 @@
     }
 
     async function syncSiteThemeFromServer() {
-      if (temaSyncSedangJalan || temaSedangGanti) return;
+      if (temaSyncSedangJalan || temaSedangGanti || bgSedangSimpan) return;
       temaSyncSedangJalan = true;
       try {
         const resp = await fetch(`${webAppUrl}?action=getSiteTheme&_t=${Date.now()}`, {
@@ -2128,6 +2438,17 @@
             syncThemeUI(serverTheme);
           }
         }
+        if (json && json.site_bg && typeof json.site_bg === "object") {
+          const oldSig = JSON.stringify(getSavedSiteBgConfig());
+          const newSig = JSON.stringify(json.site_bg);
+          if (oldSig !== newSig) {
+            saveSiteBgConfig(json.site_bg);
+            const modalBg = document.getElementById("modal-background");
+            if (modalBg && !modalBg.classList.contains("hidden") && !bgPendingFile) {
+              muatNilaiFormBgModal();
+            }
+          }
+        }
       } catch (e) {
         // Tetap gunakan cache localStorage bila koneksi gagal
       } finally {
@@ -2135,6 +2456,367 @@
       }
     }
 
+    // ====================================================================
+    // MANAJEMEN BACKGROUND WEBSITE (KHUSUS ADMIN)
+    // ====================================================================
+    function bukaModalBackground() {
+      tutupMenuUtama();
+      if (!isAdminLoggedIn()) return bukaModalLogin();
+      bgPendingFile = null;
+      const sel = document.getElementById("bg-theme-select");
+      if (sel) sel.value = getSavedSiteTheme();
+      const applyAll = document.getElementById("bg-apply-all");
+      if (applyAll) applyAll.checked = false;
+      tampilFeedbackBox("bg-feedback-box", "");
+      muatNilaiFormBgModal();
+      tampilkanModal("modal-background");
+      syncSiteThemeFromServer();
+    }
+
+    function tutupModalBackground() {
+      bgPendingFile = null;
+      sembunyikanModal("modal-background");
+    }
+
+    function onGantiTemaTargetBg() {
+      bgPendingFile = null;
+      const inpFile = document.getElementById("bg-file-input");
+      if (inpFile) inpFile.value = "";
+      tampilFeedbackBox("bg-feedback-box", "");
+      muatNilaiFormBgModal();
+    }
+
+    function muatNilaiFormBgModal() {
+      const target = normalizeSiteTheme(document.getElementById("bg-theme-select")?.value || getSavedSiteTheme());
+      const cfg = getSavedSiteBgConfig();
+      const entry = cfg[target] || null;
+
+      const urlInp = document.getElementById("bg-url-input");
+      const posSel = document.getElementById("bg-pos-select");
+      const sizeSel = document.getElementById("bg-size-select");
+      const ovDef = document.getElementById("bg-overlay-default");
+      const ovRange = document.getElementById("bg-overlay-range");
+      const ovMode = document.getElementById("bg-overlay-mode");
+      const statusLbl = document.getElementById("bg-status-label");
+
+      if (urlInp) urlInp.value = (entry && entry.url) ? entry.url : "";
+      if (posSel) posSel.value = (entry && entry.position) ? entry.position : "center center";
+      if (sizeSel) sizeSel.value = (entry && entry.size) ? entry.size : "cover";
+
+      const useDefaultOv = !(entry && entry.overlay !== null && entry.overlay !== undefined);
+      if (ovDef) ovDef.checked = useDefaultOv;
+      if (ovRange) ovRange.value = useDefaultOv ? 60 : Math.max(0, Math.min(85, Number(entry.overlay)));
+      if (ovMode) ovMode.value = (entry && entry.overlay_mode) ? entry.overlay_mode : "auto";
+
+      if (statusLbl) {
+        if (entry && entry.url) {
+          statusLbl.textContent = entry.drive_file_id ? "Custom (Drive)" : "Custom (URL)";
+        } else if (entry) {
+          statusLbl.textContent = "Bawaan (Disesuaikan)";
+        } else {
+          statusLbl.textContent = "Bawaan";
+        }
+      }
+      updateInfoFileBgUI();
+      renderPreviewBgModal();
+    }
+
+    function updateInfoFileBgUI() {
+      const btnCancel = document.getElementById("btn-bg-batal-file");
+      const btnLbl = document.getElementById("bg-file-btn-label");
+      const info = document.getElementById("bg-file-info");
+      if (bgPendingFile) {
+        if (btnCancel) btnCancel.classList.remove("hidden");
+        if (btnLbl) btnLbl.textContent = `Ganti File (${bgPendingFile.name})`;
+        if (info) info.innerHTML = `<span class="text-emerald-300 font-semibold"><i class="fas fa-check-circle mr-1"></i>Siap diunggah (${bgPendingFile.sizeKb} KB).</span> Klik <b>Simpan Background</b>.`;
+      } else {
+        if (btnCancel) btnCancel.classList.add("hidden");
+        if (btnLbl) btnLbl.textContent = "Pilih Gambar (JPG / PNG / WebP / GIF)";
+        if (info) info.innerHTML = 'Otomatis dikompres di browser &amp; tersimpan di folder Google Drive <b>DeKa Reload Backgrounds</b>.';
+      }
+    }
+
+    function batalFileBg() {
+      bgPendingFile = null;
+      const inpFile = document.getElementById("bg-file-input");
+      if (inpFile) inpFile.value = "";
+      updateInfoFileBgUI();
+      renderPreviewBgModal();
+    }
+
+    function kompresGambarBackground(file, themeTarget) {
+      return new Promise((resolve, reject) => {
+        const mime = (file.type || "").toLowerCase();
+        if (mime === "image/gif" || (mime === "image/webp" && file.size <= 1200 * 1024)) {
+          if (file.size > 3.5 * 1024 * 1024) {
+            return reject(new Error("Ukuran GIF terlalu besar (maksimal 3,5 MB)."));
+          }
+          const fr = new FileReader();
+          fr.onload = () => {
+            const dataUrl = fr.result.toString();
+            resolve({
+              base64: dataUrl,
+              name: file.name || "background.gif",
+              mime: mime || "image/gif",
+              previewUrl: dataUrl,
+              sizeKb: Math.max(1, Math.round(file.size / 1024))
+            });
+          };
+          fr.onerror = () => reject(new Error("Gagal membaca file gambar."));
+          fr.readAsDataURL(file);
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("File bukan gambar yang valid."));
+          img.onload = () => {
+            const encodeAt = (maxDim, quality) => {
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+                else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, w);
+              canvas.height = Math.max(1, h);
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = (themeTarget === "nika") ? "#f4f5f9" : "#111827";
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              return canvas.toDataURL("image/jpeg", quality);
+            };
+            let out = encodeAt(1440, 0.82);
+            if (Math.ceil(out.length * 0.75) > 1500 * 1024) {
+              out = encodeAt(1200, 0.70);
+            }
+            const kb = Math.max(1, Math.round((out.length * 0.75) / 1024));
+            resolve({
+              base64: out,
+              name: (file.name || "background").replace(/\.[^.]+$/, "") + ".jpg",
+              mime: "image/jpeg",
+              previewUrl: out,
+              sizeKb: kb
+            });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function onPilihFileBg(ev) {
+      const file = ev && ev.target && ev.target.files ? ev.target.files[0] : null;
+      if (!file) return;
+      const target = normalizeSiteTheme(document.getElementById("bg-theme-select")?.value || getSavedSiteTheme());
+      tampilFeedbackBox("bg-feedback-box", "Mengompres gambar...", "info");
+      try {
+        bgPendingFile = await kompresGambarBackground(file, target);
+        tampilFeedbackBox("bg-feedback-box", "");
+        updateInfoFileBgUI();
+        renderPreviewBgModal();
+      } catch (err) {
+        bgPendingFile = null;
+        ev.target.value = "";
+        updateInfoFileBgUI();
+        tampilFeedbackBox("bg-feedback-box", err.message || "Gagal memproses gambar.", "error");
+      }
+    }
+
+    function onInputSettingBg() {
+      renderPreviewBgModal();
+    }
+
+    function renderPreviewBgModal() {
+      const target = normalizeSiteTheme(document.getElementById("bg-theme-select")?.value || getSavedSiteTheme());
+      const box = document.getElementById("bg-preview-box");
+      const ph = document.getElementById("bg-preview-placeholder");
+      const card = document.getElementById("bg-preview-sample-card");
+      const srcLbl = document.getElementById("bg-preview-source");
+      const ovDef = document.getElementById("bg-overlay-default");
+      const ovWrap = document.getElementById("bg-overlay-controls");
+      const ovRange = document.getElementById("bg-overlay-range");
+      const ovMode = document.getElementById("bg-overlay-mode");
+      const ovValLbl = document.getElementById("bg-overlay-val");
+      const posSel = document.getElementById("bg-pos-select");
+      const sizeSel = document.getElementById("bg-size-select");
+      const urlInp = document.getElementById("bg-url-input");
+
+      const useDefaultOv = Boolean(ovDef && ovDef.checked);
+      if (ovWrap) ovWrap.classList.toggle("hidden", useDefaultOv);
+      if (ovValLbl) ovValLbl.textContent = useDefaultOv ? "Bawaan" : `${ovRange ? ovRange.value : 60}%`;
+
+      let previewUrl = "";
+      let srcLabel = "Bawaan";
+      if (bgPendingFile) {
+        previewUrl = bgPendingFile.previewUrl;
+        srcLabel = `Upload: ${bgPendingFile.name}`;
+      } else {
+        const rawUrl = (urlInp ? urlInp.value : "").trim();
+        if (rawUrl) {
+          const norm = normalisasiBgUrlClient(rawUrl);
+          if (norm) {
+            previewUrl = norm;
+            srcLabel = "URL Custom";
+          } else {
+            srcLabel = "URL belum valid";
+          }
+        } else {
+          previewUrl = SITE_BG_BUILTINS[target] || "";
+          srcLabel = previewUrl ? `Bawaan: ${previewUrl}` : "Polos (#111827)";
+        }
+      }
+
+      if (srcLbl) srcLbl.textContent = srcLabel;
+      if (!box) return;
+
+      if (!previewUrl) {
+        box.style.backgroundImage = "none";
+        box.style.backgroundColor = "#111827";
+        if (ph) ph.classList.remove("hidden");
+        if (card) card.classList.add("hidden");
+        return;
+      }
+
+      const ovCss = useDefaultOv
+        ? (target === "nika"
+          ? "linear-gradient(180deg, rgba(255,255,255,0.56) 0%, rgba(241,245,249,0.84) 100%)"
+          : "linear-gradient(180deg, rgba(10,14,20,0.48) 0%, rgba(10,14,20,0.80) 100%)")
+        : buatOverlayBgCss(target, ovRange ? ovRange.value : 60, ovMode ? ovMode.value : "auto");
+
+      box.style.backgroundImage = `${ovCss}, url("${previewUrl}")`;
+      box.style.backgroundPosition = (posSel && posSel.value) || "center center";
+      box.style.backgroundSize = (sizeSel && sizeSel.value) || "cover";
+      if (ph) ph.classList.add("hidden");
+      if (card) card.classList.remove("hidden");
+    }
+
+    async function simpanBackgroundAdmin() {
+      if (!isAdminLoggedIn()) {
+        tutupModalBackground();
+        return bukaModalLogin();
+      }
+      if (bgSedangSimpan) return;
+
+      const target = normalizeSiteTheme(document.getElementById("bg-theme-select")?.value || getSavedSiteTheme());
+      const applyAll = Boolean(document.getElementById("bg-apply-all")?.checked);
+      const rawUrl = (document.getElementById("bg-url-input")?.value || "").trim();
+      const pos = document.getElementById("bg-pos-select")?.value || "center center";
+      const size = document.getElementById("bg-size-select")?.value || "cover";
+      const useDefaultOv = Boolean(document.getElementById("bg-overlay-default")?.checked);
+      const overlay = useDefaultOv ? null : Number(document.getElementById("bg-overlay-range")?.value || 60);
+      const overlayMode = document.getElementById("bg-overlay-mode")?.value || "auto";
+
+      if (!bgPendingFile && rawUrl !== "" && !normalisasiBgUrlClient(rawUrl)) {
+        tampilFeedbackBox("bg-feedback-box", "URL/nama file background tidak valid.", "error");
+        return;
+      }
+
+      const payload = {
+        action: "adminSetSiteBg",
+        token: getAdminToken(),
+        theme: target,
+        apply_all: applyAll,
+        position: pos,
+        size: size,
+        overlay: overlay,
+        overlay_mode: overlayMode
+      };
+
+      if (bgPendingFile) {
+        payload.file_data_base64 = bgPendingFile.base64;
+        payload.file_name = bgPendingFile.name;
+        payload.file_mime = bgPendingFile.mime;
+      } else {
+        payload.url = rawUrl;
+        payload.clear_url = (rawUrl === "");
+      }
+
+      bgSedangSimpan = true;
+      const btnSave = document.getElementById("btn-bg-simpan");
+      const btnReset = document.getElementById("btn-bg-reset");
+      const oldHtml = btnSave ? btnSave.innerHTML : "";
+      if (btnSave) { btnSave.disabled = true; btnSave.innerHTML = `<i class="fas fa-spinner fa-spin"></i><span>${bgPendingFile ? "Mengunggah..." : "Menyimpan..."}</span>`; }
+      if (btnReset) btnReset.disabled = true;
+      tampilFeedbackBox("bg-feedback-box", bgPendingFile ? "Mengunggah gambar ke Google Drive & menyimpan..." : "Menyimpan pengaturan background...", "info");
+
+      try {
+        const res = await postGas(payload);
+        if (res && res.auth_error) {
+          tutupModalBackground();
+          tanganiAuthError();
+          return;
+        }
+        if (res && res.success) {
+          bgPendingFile = null;
+          const inpFile = document.getElementById("bg-file-input");
+          if (inpFile) inpFile.value = "";
+          if (res.site_bg && typeof res.site_bg === "object") {
+            saveSiteBgConfig(res.site_bg);
+          }
+          muatNilaiFormBgModal();
+          tampilFeedbackBox("bg-feedback-box", res.message || "Background berhasil disimpan!", "success");
+          showToast("Background website diperbarui!", "success");
+        } else {
+          tampilFeedbackBox("bg-feedback-box", (res && res.message) || "Gagal menyimpan background.", "error");
+        }
+      } catch (e) {
+        tampilFeedbackBox("bg-feedback-box", "Koneksi ke server gagal saat menyimpan background.", "error");
+      } finally {
+        bgSedangSimpan = false;
+        if (btnSave) { btnSave.disabled = false; btnSave.innerHTML = oldHtml; }
+        if (btnReset) btnReset.disabled = false;
+      }
+    }
+
+        async function resetBackgroundAdmin() {
+      if (!isAdminLoggedIn()) {
+        tutupModalBackground();
+        return bukaModalLogin();
+      }
+      if (bgSedangSimpan) return;
+      const target = normalizeSiteTheme(document.getElementById("bg-theme-select")?.value || getSavedSiteTheme());
+      const applyAll = Boolean(document.getElementById("bg-apply-all")?.checked);
+      const konf = applyAll
+        ? "Kembalikan SEMUA tema ke background bawaan?"
+        : `Kembalikan tema ${target.toUpperCase()} ke background bawaan?`;
+      if (!confirm(konf)) return;
+
+      bgSedangSimpan = true;
+      tampilFeedbackBox("bg-feedback-box", "Mengembalikan ke bawaan...", "info");
+      try {
+        const res = await postGas({
+          action: "adminResetSiteBg",
+          token: getAdminToken(),
+          theme: target,
+          reset_all: applyAll
+        });
+        if (res && res.auth_error) {
+          tutupModalBackground();
+          tanganiAuthError();
+          return;
+        }
+        if (res && res.success) {
+          bgPendingFile = null;
+          if (res.site_bg && typeof res.site_bg === "object") {
+            saveSiteBgConfig(res.site_bg);
+          }
+          muatNilaiFormBgModal();
+          tampilFeedbackBox("bg-feedback-box", res.message || "Background dikembalikan ke bawaan.", "success");
+          showToast("Background direset ke bawaan.", "success");
+        } else {
+          tampilFeedbackBox("bg-feedback-box", (res && res.message) || "Gagal mereset background.", "error");
+        }
+      } catch (e) {
+        tampilFeedbackBox("bg-feedback-box", "Koneksi ke server gagal.", "error");
+      } finally {
+        bgSedangSimpan = false;
+      }
+    }
+     
     function bukaModalTema() {
       tutupMenuUtama();
       if (!isAdminLoggedIn()) return bukaModalLogin();
@@ -2197,9 +2879,11 @@
       }
     }
 
-    window.addEventListener("storage", function(ev) {
+        window.addEventListener("storage", function(ev) {
       if (ev.key === SITE_THEME_KEY) {
         applySiteTheme(ev.newValue || "default");
+      } else if (ev.key === SITE_BG_KEY) {
+        applySiteBgForTheme(getSavedSiteTheme(), getSavedSiteBgConfig());
       }
     });
 
@@ -2620,7 +3304,7 @@
         warning: "bg-amber-500/15 border-amber-500/40 text-amber-200",
         info: "bg-blue-500/15 border-blue-500/40 text-blue-200"
       };
-            const marginCls = (elId === "pg-feedback-box" || elId === "tema-feedback-box") ? "mt-3.5 p-2.5" : "p-3";
+                  const marginCls = (elId === "pg-feedback-box" || elId === "tema-feedback-box" || elId === "bg-feedback-box") ? "mt-3.5 p-2.5" : "p-3";
 
       box.className = `${marginCls} rounded-xl text-[11px] font-semibold border leading-relaxed whitespace-pre-line ${styles[tipe] || styles.info}`;
       box.textContent = pesan;
@@ -2778,7 +3462,9 @@
       toggleHidden("menu-item-pg", admin);
       toggleHidden("menu-item-telegram", admin);
       toggleHidden("menu-item-wa", admin);
-      toggleHidden("menu-item-tema", admin);
+            toggleHidden("menu-item-tema", admin);
+      toggleHidden("menu-item-background", admin);
+
       toggleHidden("badge-menu-riwayat", admin);
       toggleHidden("menu-divider-logout", admin);
       toggleHidden("menu-item-logout", admin);
@@ -2901,6 +3587,9 @@
           const bulat = bulatkanSaldoRibuanBawah(res.sisa_saldo || "");
           if (bulat) localStorage.setItem(ADMIN_SALDO_CACHE_KEY, bulat);
           if (res.active_gateway) localStorage.setItem(ADMIN_PG_CACHE_KEY, res.active_gateway);
+                    if (res.site_bg && typeof res.site_bg === "object") {
+            saveSiteBgConfig(res.site_bg);
+          }
           if (res.site_theme) {
             serverSiteThemeState = normalizeSiteTheme(res.site_theme);
             saveSiteTheme(serverSiteThemeState);
