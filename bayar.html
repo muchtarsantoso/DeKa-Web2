@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#111827">
   <title>Detail Transaksi - DeKa Reload</title>
-    <script>
+      <script>
     (function () {
       try {
         var t = (localStorage.getItem("deka_site_theme_v1") || "default").toLowerCase().trim();
@@ -16,10 +16,39 @@
           sanji: "#14120b",
           barca: "#0b1530"
         };
-        if (themeColors[t]) {
-          document.documentElement.setAttribute("data-theme", t);
+        var activeTheme = themeColors[t] ? t : "default";
+        if (themeColors[activeTheme]) {
+          document.documentElement.setAttribute("data-theme", activeTheme);
           var mc = document.querySelector('meta[name="theme-color"]');
-          if (mc) mc.setAttribute("content", themeColors[t]);
+          if (mc) mc.setAttribute("content", themeColors[activeTheme]);
+        }
+        var bgRaw = localStorage.getItem("deka_site_bg_v1");
+        if (bgRaw) {
+          var bgMap = JSON.parse(bgRaw);
+          var entry = bgMap && bgMap[activeTheme];
+          if (entry && typeof entry === "object") {
+            var root = document.documentElement;
+            var url = (entry.url || "").toString().trim();
+            var safeUrl = url && !/[\s"'()<>{};\\]/.test(url) && (/^https?:\/\/.+/i.test(url) || (/^[a-zA-Z0-9._\-\/]+\.(?:jpg|jpeg|png|webp|gif)$/i.test(url) && url.indexOf("..") === -1));
+            if (safeUrl) {
+              root.setAttribute("data-has-custom-bg", "1");
+              root.style.setProperty("--bg-image", 'url("' + url + '")');
+            }
+            if (entry.position) root.style.setProperty("--bg-pos", entry.position);
+            if (entry.size === "contain" || entry.size === "cover") root.style.setProperty("--bg-size", entry.size);
+            if (entry.overlay !== null && entry.overlay !== undefined && entry.overlay !== "") {
+              var pct = Math.max(0, Math.min(85, Math.round(Number(entry.overlay))));
+              if (!isNaN(pct)) {
+                var a = pct / 100;
+                var isLight = (entry.overlay_mode === "light") || (entry.overlay_mode !== "dark" && activeTheme === "nika");
+                var rgb = isLight ? "248, 250, 252" : "10, 14, 20";
+                var ov = pct === 0
+                  ? "linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 100%)"
+                  : "linear-gradient(180deg, rgba(" + rgb + "," + Math.max(0, a - 0.14).toFixed(2) + ") 0%, rgba(" + rgb + "," + a.toFixed(2) + ") 55%, rgba(" + rgb + "," + Math.min(0.95, a + 0.16).toFixed(2) + ") 100%)";
+                root.style.setProperty("--bg-overlay", ov);
+              }
+            }
+          }
         }
       } catch (e) {}
     })();
@@ -251,12 +280,34 @@
       --card-inset: rgba(237, 187, 0, 0.16);
     }
 
+        /* Default theme saat memakai custom background */
+    html[data-has-custom-bg="1"]:not([data-theme]) {
+      --bg-page: #111827;
+      --bg-container: rgba(17, 24, 39, 0.30);
+      --bg-overlay: linear-gradient(180deg, rgba(10, 14, 20, 0.48) 0%, rgba(17, 24, 39, 0.65) 55%, rgba(10, 14, 20, 0.84) 100%);
+    }
+    html[data-has-custom-bg="1"]:not([data-theme]) #page-wrapper {
+      background-color: var(--bg-container) !important;
+    }
+    html[data-has-custom-bg="1"]:not([data-theme]) header {
+      background-color: rgba(17, 24, 39, 0.88) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    html[data-has-custom-bg="1"]:not([data-theme]) #page-wrapper > div > div.bg-gray-800,
+    html[data-has-custom-bg="1"]:not([data-theme]) #panel-kontrol-admin {
+      background-color: rgba(31, 41, 55, 0.86) !important;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
     /* Background gambar mobile-safe (tidak glitch saat scroll di iOS/Android) */
     html[data-theme="doom"],
     html[data-theme="ironman"],
     html[data-theme="nika"],
     html[data-theme="sanji"],
-    html[data-theme="barca"] {
+    html[data-theme="barca"],
+    html[data-has-custom-bg="1"] {
       background-color: var(--bg-page);
       min-height: 100%;
     }
@@ -264,18 +315,26 @@
     html[data-theme="ironman"] body,
     html[data-theme="nika"] body,
     html[data-theme="sanji"] body,
-    html[data-theme="barca"] body {
+    html[data-theme="barca"] body,
+    html[data-has-custom-bg="1"] body {
       background-color: transparent !important;
-      color: var(--text-primary) !important;
       position: relative;
       z-index: 0;
       min-height: 100vh;
+    }
+    html[data-theme="doom"] body,
+    html[data-theme="ironman"] body,
+    html[data-theme="nika"] body,
+    html[data-theme="sanji"] body,
+    html[data-theme="barca"] body {
+      color: var(--text-primary) !important;
     }
     html[data-theme="doom"] body::before,
     html[data-theme="ironman"] body::before,
     html[data-theme="nika"] body::before,
     html[data-theme="sanji"] body::before,
-    html[data-theme="barca"] body::before {
+    html[data-theme="barca"] body::before,
+    html[data-has-custom-bg="1"] body::before {
       content: "";
       position: fixed;
       inset: 0;
@@ -285,8 +344,8 @@
       pointer-events: none;
       background-color: var(--bg-page);
       background-image: var(--bg-overlay), var(--bg-image);
-      background-size: cover;
-      background-position: center center;
+      background-size: var(--bg-size, cover);
+      background-position: var(--bg-pos, center center);
       background-repeat: no-repeat;
     }
 
@@ -1054,9 +1113,10 @@
     // ==========================================
     // MANAJEMEN TEMA WEBSITE (DEFAULT / DOOM / IRONMAN)
     // ==========================================
-    const SITE_THEME_KEY = "deka_site_theme_v1";
+        const SITE_THEME_KEY = "deka_site_theme_v1";
+    const SITE_BG_KEY = "deka_site_bg_v1";
 
-        function normalizeSiteTheme(themeName) {
+    function normalizeSiteTheme(themeName) {
       const val = (themeName || "").toString().toLowerCase().trim();
       return (val === "doom" || val === "ironman" || val === "nika" || val === "sanji" || val === "barca") ? val : "default";
     }
@@ -1067,6 +1127,68 @@
       } catch (e) {
         return "default";
       }
+    }
+
+    function normalisasiBgUrlClient(rawUrl) {
+      const s = (rawUrl || "").toString().trim();
+      if (!s || /[\s"'()<>{};\\]/.test(s)) return "";
+      const m1 = s.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]{10,})/i);
+      if (m1 && m1[1]) return "https://lh3.googleusercontent.com/d/" + m1[1];
+      const m2 = s.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]{10,})/i);
+      if (m2 && m2[1]) return "https://lh3.googleusercontent.com/d/" + m2[1];
+      if (/^https?:\/\/.+/i.test(s)) return s;
+      if (/^[a-zA-Z0-9._\-\/]+\.(?:jpg|jpeg|png|webp|gif)$/i.test(s) && s.indexOf("..") === -1) return s;
+      return "";
+    }
+
+    function getSavedSiteBgConfig() {
+      try {
+        const raw = localStorage.getItem(SITE_BG_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function applySiteBgForTheme(themeName, bgConfigOpt) {
+      const theme = normalizeSiteTheme(themeName);
+      const cfg = (bgConfigOpt && typeof bgConfigOpt === "object") ? bgConfigOpt : getSavedSiteBgConfig();
+      const entry = cfg[theme];
+      const root = document.documentElement;
+      root.removeAttribute("data-has-custom-bg");
+      root.style.removeProperty("--bg-image");
+      root.style.removeProperty("--bg-pos");
+      root.style.removeProperty("--bg-size");
+      root.style.removeProperty("--bg-overlay");
+      if (entry && typeof entry === "object") {
+        const safeUrl = normalisasiBgUrlClient(entry.url || "");
+        if (safeUrl) {
+          root.setAttribute("data-has-custom-bg", "1");
+          root.style.setProperty("--bg-image", `url("${safeUrl}")`);
+        }
+        if (entry.position) root.style.setProperty("--bg-pos", entry.position);
+        if (entry.size === "contain" || entry.size === "cover") root.style.setProperty("--bg-size", entry.size);
+        if (entry.overlay !== null && entry.overlay !== undefined && entry.overlay !== "") {
+          let pct = Number(entry.overlay);
+          if (isFinite(pct)) {
+            pct = Math.max(0, Math.min(85, Math.round(pct)));
+            const a = pct / 100;
+            const isLight = (entry.overlay_mode === "light") || (entry.overlay_mode !== "dark" && theme === "nika");
+            const rgb = isLight ? "248, 250, 252" : "10, 14, 20";
+            const ov = pct === 0
+              ? "linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 100%)"
+              : `linear-gradient(180deg, rgba(${rgb}, ${Math.max(0, a - 0.14).toFixed(2)}) 0%, rgba(${rgb}, ${a.toFixed(2)}) 55%, rgba(${rgb}, ${Math.min(0.95, a + 0.16).toFixed(2)}) 100%)`;
+            root.style.setProperty("--bg-overlay", ov);
+          }
+        }
+      }
+    }
+
+    function saveSiteBgConfig(bgConfigObj) {
+      const clean = (bgConfigObj && typeof bgConfigObj === "object" && !Array.isArray(bgConfigObj)) ? bgConfigObj : {};
+      try { localStorage.setItem(SITE_BG_KEY, JSON.stringify(clean)); } catch (e) {}
+      applySiteBgForTheme(getSavedSiteTheme(), clean);
     }
 
     function applySiteTheme(themeName) {
@@ -1088,6 +1210,7 @@
       if (metaColor) {
         metaColor.setAttribute("content", metaColors[theme] || "#111827");
       }
+      applySiteBgForTheme(theme, getSavedSiteBgConfig());
       return theme;
     }
 
@@ -1096,13 +1219,14 @@
       try {
         localStorage.setItem(SITE_THEME_KEY, theme);
       } catch (e) {}
-      // Titik integrasi backend Google Sheets / Apps Script bila nanti dibutuhkan
       return applySiteTheme(theme);
     }
 
     window.addEventListener("storage", function(ev) {
       if (ev.key === SITE_THEME_KEY) {
         applySiteTheme(ev.newValue || "default");
+      } else if (ev.key === SITE_BG_KEY) {
+        applySiteBgForTheme(getSavedSiteTheme(), getSavedSiteBgConfig());
       }
     });
     let temaSyncSedangJalan = false;
@@ -1119,6 +1243,11 @@
           const serverTheme = normalizeSiteTheme(json.site_theme);
           if (serverTheme !== getSavedSiteTheme()) {
             saveSiteTheme(serverTheme);
+          }
+        }
+        if (json && json.site_bg && typeof json.site_bg === "object") {
+          if (JSON.stringify(getSavedSiteBgConfig()) !== JSON.stringify(json.site_bg)) {
+            saveSiteBgConfig(json.site_bg);
           }
         }
       } catch (e) {} finally {
