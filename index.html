@@ -6179,6 +6179,873 @@ const konf = applyAll
     }
 
     inisialisasiHalaman();
+   // =====================================================================
+    // PANEL KELOLA PRODUK KATALOG (MARIADB) — TAHAP 3B
+    // =====================================================================
+    function formatRupiahProduk(angka) {
+      const n = Math.round(Number(angka) || 0);
+      const prefix = n < 0 ? "-Rp " : "Rp ";
+      return prefix + Math.abs(n).toLocaleString("id-ID");
+    }
+
+    function escapeHtmlProduk(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function setProdukFeedback(boxId, msg, tipe = "info") {
+      const el = document.getElementById(boxId);
+      if (!el) return;
+      if (!msg) {
+        el.className = "hidden rounded-xl p-3 text-[11px] font-semibold border leading-relaxed";
+        el.textContent = "";
+        return;
+      }
+      const styles = {
+        ok: "bg-emerald-500/15 border-emerald-500/40 text-emerald-300",
+        err: "bg-red-500/15 border-red-500/40 text-red-300",
+        warn: "bg-amber-500/15 border-amber-500/40 text-amber-300",
+        info: "bg-purple-500/15 border-purple-500/40 text-purple-200"
+      };
+      el.className = "rounded-xl p-3 text-[11px] font-semibold border leading-relaxed " + (styles[tipe] || styles.info);
+      el.textContent = msg;
+    }
+
+    function getAdminHeadersProduk(isJson = true) {
+      const headers = {};
+      if (isJson) headers["Content-Type"] = "application/json";
+      if (typeof adminToken !== "undefined" && adminToken) {
+        headers["Authorization"] = "Bearer " + adminToken;
+      }
+      return headers;
+    }
+
+    async function fetchApiProduk(url, options = {}) {
+      const res = await fetch(url, {
+        credentials: "include",
+        ...options
+      });
+      if (res.status === 401) {
+        if (typeof tanganiAuthError === "function") tanganiAuthError();
+        throw new Error("Sesi admin berakhir. Silakan login kembali.");
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.message || data.error || ("HTTP " + res.status));
+      }
+      return data;
+    }
+
+    function bukaModalProdukAdmin() {
+      if (typeof tutupDropdownMenu === "function") tutupDropdownMenu();
+      const modal = document.getElementById("modal-produk-admin");
+      if (!modal) return;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setProdukFeedback("produk-feedback-box", "");
+      if (produkListData.length === 0) {
+        muatDaftarProdukAdmin(false);
+      } else {
+        renderMetaProdukAdmin();
+        terapkanFilterProduk(false);
+      }
+    }
+
+    function tutupModalProdukAdmin() {
+      const modal = document.getElementById("modal-produk-admin");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function muatDaftarProdukAdmin(tampilkanToast = true) {
+      const ikon = document.getElementById("ikon-refresh-produk");
+      const label = document.getElementById("produk-status-label");
+      if (ikon) ikon.classList.add("fa-spin");
+      if (label) label.textContent = "Memuat katalog dari MariaDB...";
+
+      try {
+        const data = await fetchApiProduk(API_PRODUK_ADMIN_URL + "?action=list&_t=" + Date.now(), {
+          method: "GET",
+          headers: getAdminHeadersProduk(false)
+        });
+
+        produkListData = Array.isArray(data.items) ? data.items : [];
+        produkMetaState = {
+          sourceMode: data.katalog_source_mode || "hybrid",
+          promoAktif: Boolean(data.enable_diskon_promo),
+          masterCount: Number(data.master_count || 0),
+          providers: Array.isArray(data.providers) ? data.providers : [],
+          kategoris: Array.isArray(data.kategoris) ? data.kategoris : [],
+          cronHarga: data.cron_harga || null
+        };
+
+        renderStatistikProduk(data.stats || {});
+        renderMetaProdukAdmin();
+        isiDropdownFilterProduk();
+        terapkanFilterProduk(true);
+
+        if (label) {
+          label.textContent = `${produkListData.length} produk • Master H2H: ${produkMetaState.masterCount}`;
+        }
+        if (tampilkanToast && typeof showToast === "function") {
+          showToast("Katalog produk berhasil diperbarui.", "success");
+        }
+      } catch (err) {
+        if (label) label.textContent = "Gagal memuat katalog";
+        setProdukFeedback("produk-feedback-box", "Gagal memuat katalog: " + err.message, "err");
+      } finally {
+        if (ikon) ikon.classList.remove("fa-spin");
+      }
+    }
+
+    function renderStatistikProduk(stats) {
+      const map = {
+        "pstat-total": stats.total,
+        "pstat-aktif": stats.aktif,
+        "pstat-nonaktif": stats.nonaktif,
+        "pstat-rugi": stats.rugi,
+        "pstat-gangguan": stats.gangguan_h2h,
+        "pstat-manual": stats.modal_manual
+      };
+      Object.keys(map).forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(Number(map[id] || 0));
+      });
+    }
+
+    function hitungUlangStatistikDariList() {
+      const s = { total: 0, aktif: 0, nonaktif: 0, rugi: 0, gangguan_h2h: 0, modal_manual: 0 };
+      produkListData.forEach((it) => {
+        s.total++;
+        if (it.aktif) s.aktif++; else s.nonaktif++;
+        if (it.aktif && it.rugi) s.rugi++;
+        if (it.aktif && it.h2h_gangguan) s.gangguan_h2h++;
+        if (it.harga_modal_manual !== null && it.harga_modal_manual !== undefined) s.modal_manual++;
+      });
+      renderStatistikProduk(s);
+    }
+
+    function renderMetaProdukAdmin() {
+      // Source Mode (Hybrid vs MariaDB Only)
+      const isLocked = produkMetaState.sourceMode === "mariadb_only";
+      const badge = document.getElementById("produk-source-badge");
+      const desc = document.getElementById("produk-source-desc");
+      const btnMode = document.getElementById("btn-produk-source-mode");
+
+      if (badge) {
+        badge.textContent = isLocked ? "MariaDB Only" : "Hybrid";
+        badge.className = isLocked
+          ? "text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35"
+          : "text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35";
+      }
+      if (desc) {
+        desc.textContent = isLocked
+          ? "Terkunci ke MariaDB. Sinkronisasi Google Sheets (sync_daftar_harga.php) diblokir."
+          : "Sinkronisasi Google Sheets masih diizinkan selama uji coba.";
+      }
+      if (btnMode) {
+        btnMode.textContent = isLocked ? "Buka Hybrid" : "Kunci MariaDB";
+        btnMode.className = isLocked
+          ? "px-2.5 py-1.5 rounded-xl bg-gray-700 hover:bg-gray-600 text-white text-[10px] font-bold whitespace-nowrap transition active:scale-95 flex-shrink-0"
+          : "px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-bold whitespace-nowrap transition active:scale-95 flex-shrink-0";
+      }
+
+      // Sakelar Promo
+      const on = Boolean(produkMetaState.promoAktif);
+      const tgl = document.getElementById("produk-promo-toggle");
+      const knob = document.getElementById("produk-promo-knob");
+      if (tgl) {
+        tgl.setAttribute("aria-checked", on ? "true" : "false");
+        tgl.className = "w-11 h-6 rounded-full p-0.5 transition flex-shrink-0 flex items-center " + (on ? "bg-purple-500" : "bg-gray-600");
+      }
+      if (knob) {
+        knob.className = "w-5 h-5 rounded-full bg-white shadow transform transition " + (on ? "translate-x-5" : "translate-x-0");
+      }
+
+      // Status Cron H2H
+      const cronEl = document.getElementById("produk-cron-status");
+      if (cronEl) {
+        const c = produkMetaState.cronHarga;
+        if (!c || !c.last_run_at) {
+          cronEl.textContent = "Belum pernah berjalan.";
+        } else {
+          const st = String(c.last_status || "").toUpperCase();
+          cronEl.textContent = `[${st}] ${c.last_run_at} — ${c.last_message || ""}`;
+        }
+      }
+    }
+
+    function isiDropdownFilterProduk() {
+      const selProv = document.getElementById("produk-filter-provider");
+      if (selProv) {
+        const cur = selProv.value;
+        selProv.innerHTML = `<option value="">Semua Provider</option>` +
+          produkMetaState.providers.map((p) => `<option value="${escapeHtmlProduk(p)}">${escapeHtmlProduk(p)}</option>`).join("");
+        if (produkMetaState.providers.includes(cur)) selProv.value = cur;
+      }
+
+      const dlProv = document.getElementById("pf-provider-list");
+      if (dlProv) {
+        dlProv.innerHTML = produkMetaState.providers.map((p) => `<option value="${escapeHtmlProduk(p)}"></option>`).join("");
+      }
+      const dlKat = document.getElementById("pf-kategori-list");
+      if (dlKat) {
+        dlKat.innerHTML = produkMetaState.kategoris.map((k) => `<option value="${escapeHtmlProduk(k)}"></option>`).join("");
+      }
+    }
+
+    function pilihFilterStatProduk(statusKey) {
+      const sel = document.getElementById("produk-filter-status");
+      if (sel) sel.value = statusKey;
+      terapkanFilterProduk(true);
+    }
+
+    function resetFilterProduk() {
+      const q = document.getElementById("produk-search-input");
+      const p = document.getElementById("produk-filter-provider");
+      const s = document.getElementById("produk-filter-status");
+      if (q) q.value = "";
+      if (p) p.value = "";
+      if (s) s.value = "all";
+      terapkanFilterProduk(true);
+    }
+
+    function terapkanFilterProduk(resetLimit = true) {
+      if (resetLimit) produkRenderLimit = 60;
+      const q = (document.getElementById("produk-search-input")?.value || "").trim().toLowerCase();
+      const prov = (document.getElementById("produk-filter-provider")?.value || "").trim();
+      const stat = (document.getElementById("produk-filter-status")?.value || "all").trim();
+
+      produkFilteredData = produkListData.filter((it) => {
+        if (prov && it.provider !== prov) return false;
+        if (stat === "aktif" && !it.aktif) return false;
+        if (stat === "nonaktif" && it.aktif) return false;
+        if (stat === "rugi" && !(it.aktif && it.rugi)) return false;
+        if (stat === "gangguan" && !(it.aktif && it.h2h_gangguan)) return false;
+        if (stat === "manual" && (it.harga_modal_manual === null || it.harga_modal_manual === undefined)) return false;
+        if (stat === "nomaster" && it.ada_di_master) return false;
+
+        if (q) {
+          const hay = `${it.kode} ${it.nama} ${it.provider} ${it.kategori} ${it.note} ${it.keterangan_full}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      renderListProduk();
+    }
+
+    function tampilkanLebihBanyakProduk() {
+      produkRenderLimit += 60;
+      renderListProduk();
+    }
+
+    function renderListProduk() {
+      const box = document.getElementById("produk-list-container");
+      const countEl = document.getElementById("produk-count-label");
+      const btnMore = document.getElementById("btn-produk-load-more");
+      if (!box) return;
+
+      const total = produkFilteredData.length;
+      const tampil = produkFilteredData.slice(0, produkRenderLimit);
+      if (countEl) countEl.textContent = `Menampilkan ${tampil.length} dari ${total} produk`;
+
+      if (tampil.length === 0) {
+        box.innerHTML = `<div class="bg-gray-800 border border-gray-700 rounded-2xl p-6 text-center text-xs text-gray-400">Tidak ada produk yang cocok dengan filter.</div>`;
+        if (btnMore) btnMore.classList.add("hidden");
+        return;
+      }
+
+      box.innerHTML = tampil.map((it) => {
+        const kodeEsc = escapeHtmlProduk(it.kode);
+        const kodeAttr = JSON.stringify(it.kode).replace(/"/g, "&quot;");
+        const isAktif = Boolean(it.aktif);
+        const badgeGangguan = it.h2h_gangguan
+          ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35">GANGGUAN</span>` : "";
+        const badgeRugi = it.rugi
+          ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/35">RUGI</span>` : "";
+        const badgeModal = it.modal_sumber === "manual"
+          ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/35">Modal Man.</span>`
+          : (!it.ada_di_master ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-700 text-gray-300 border border-gray-600">Non-Master</span>` : "");
+
+        const marginClass = it.margin < 0 ? "text-red-400" : (it.margin === 0 ? "text-amber-300" : "text-emerald-400");
+
+        return `
+          <div class="bg-gray-800 border ${it.rugi && isAktif ? "border-red-500/50" : "border-gray-700"} rounded-2xl p-3 space-y-2 ${!isAktif ? "opacity-65" : ""}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-mono font-bold bg-purple-500/20 text-purple-300 border border-purple-500/35 px-1.5 py-0.5 rounded">${kodeEsc}</span>
+                  <span class="text-[10px] text-gray-400">${escapeHtmlProduk(it.provider)}</span>
+                  ${badgeGangguan}${badgeRugi}${badgeModal}
+                </div>
+                <p class="text-xs font-bold text-white mt-1 leading-snug">${escapeHtmlProduk(it.nama)}</p>
+                <p class="text-[10px] text-gray-400">${escapeHtmlProduk(it.kategori)}</p>
+              </div>
+              <button type="button" onclick="toggleAktifProduk(${kodeAttr})" class="px-2 py-1 rounded-lg text-[10px] font-bold flex-shrink-0 transition active:scale-95 ${isAktif ? "bg-emerald-600 text-white" : "bg-gray-700 text-gray-300"}">
+                ${isAktif ? "AKTIF" : "OFF"}
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 bg-gray-900 border border-gray-700 rounded-xl p-2 text-[10px]">
+              <div>
+                <span class="block text-gray-400">Jual</span>
+                <span class="font-bold text-blue-300">${formatRupiahProduk(it.harga_jual)}</span>
+              </div>
+              <div>
+                <span class="block text-gray-400">Modal (${escapeHtmlProduk(it.modal_sumber)})</span>
+                <span class="font-bold text-gray-200">${formatRupiahProduk(it.modal_efektif)}</span>
+              </div>
+              <div>
+                <span class="block text-gray-400">Laba</span>
+                <span class="font-extrabold ${marginClass}">${formatRupiahProduk(it.margin)}</span>
+              </div>
+            </div>
+
+            <div class="flex gap-1.5">
+              <button type="button" onclick="bukaQuickPrice(${kodeAttr})" class="flex-1 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/35 border border-blue-500/35 text-blue-300 text-[10px] font-bold transition active:scale-95">
+                <i class="fas fa-tag mr-1"></i>Harga
+              </button>
+              <button type="button" onclick="bukaFormEditProduk(${kodeAttr})" class="flex-1 py-1.5 rounded-lg bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/35 text-purple-300 text-[10px] font-bold transition active:scale-95">
+                <i class="fas fa-edit mr-1"></i>Edit
+              </button>
+              <button type="button" onclick="bukaKonfirmasiHapusProduk(${kodeAttr})" class="px-3 py-1.5 rounded-lg bg-red-600/20 hover:bg-red-600/35 border border-red-500/35 text-red-300 text-[10px] font-bold transition active:scale-95">
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      if (btnMore) {
+        if (total > tampil.length) {
+          btnMore.classList.remove("hidden");
+          btnMore.textContent = `Tampilkan Lebih Banyak (sisa ${total - tampil.length})`;
+        } else {
+          btnMore.classList.add("hidden");
+        }
+      }
+    }
+
+    function updateItemDiStateProduk(newItem) {
+      if (!newItem || !newItem.kode) return;
+      const idx = produkListData.findIndex((x) => x.kode === newItem.kode);
+      if (idx >= 0) {
+        produkListData[idx] = newItem;
+      } else {
+        produkListData.unshift(newItem);
+      }
+      hitungUlangStatistikDariList();
+      terapkanFilterProduk(false);
+    }
+
+    // ---- 1. TOGGLE AKTIF / NONAKTIF ----
+    async function toggleAktifProduk(kode) {
+      try {
+        const data = await fetchApiProduk(API_PRODUK_ADMIN_URL + "?action=toggle_aktif", {
+          method: "POST",
+          headers: getAdminHeadersProduk(true),
+          body: JSON.stringify({ kode })
+        });
+        if (data.item) updateItemDiStateProduk(data.item);
+        if (typeof showToast === "function") showToast(data.message || "Status diperbarui.", "success");
+      } catch (err) {
+        setProdukFeedback("produk-feedback-box", "Gagal ubah status: " + err.message, "err");
+      }
+    }
+
+    // ---- 2. QUICK PRICE ----
+    function bukaQuickPrice(kode) {
+      const it = produkListData.find((x) => x.kode === kode);
+      if (!it) return;
+      produkQpAktif = it;
+      document.getElementById("qp-kode-badge").textContent = it.kode;
+      document.getElementById("qp-nama").textContent = it.nama;
+      document.getElementById("qp-ref-h2h").textContent = it.ada_di_master
+        ? `Modal H2H OKEConnect: ${formatRupiahProduk(it.harga_modal_h2h)}`
+        : "Tidak ada di master_produk (isi Modal Manual jika perlu).";
+      document.getElementById("qp-harga-jual").value = it.harga_jual;
+      document.getElementById("qp-modal-manual").value = (it.harga_modal_manual !== null && it.harga_modal_manual !== undefined) ? it.harga_modal_manual : "";
+      setProdukFeedback("qp-feedback-box", "");
+      hitungPreviewQuickPrice();
+      const modal = document.getElementById("modal-quick-price");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function tutupQuickPrice() {
+      const modal = document.getElementById("modal-quick-price");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      produkQpAktif = null;
+    }
+
+    function hitungPreviewQuickPrice() {
+      if (!produkQpAktif) return;
+      const jual = Number(document.getElementById("qp-harga-jual").value || 0);
+      const manRaw = document.getElementById("qp-modal-manual").value.trim();
+      const modalEf = manRaw !== "" ? Number(manRaw) : Number(produkQpAktif.harga_modal_h2h || 0);
+      const margin = jual - modalEf;
+      const el = document.getElementById("qp-preview-margin");
+      el.textContent = formatRupiahProduk(margin);
+      el.className = "font-extrabold text-sm " + (margin < 0 ? "text-red-400" : (margin === 0 ? "text-amber-300" : "text-emerald-400"));
+    }
+
+    async function simpanQuickPrice(e) {
+      e.preventDefault();
+      if (!produkQpAktif || produkSedangSimpan) return;
+      produkSedangSimpan = true;
+      const btn = document.getElementById("btn-qp-simpan");
+      if (btn) btn.disabled = true;
+
+      const payload = {
+        kode: produkQpAktif.kode,
+        harga_jual: document.getElementById("qp-harga-jual").value,
+        harga_modal_manual: document.getElementById("qp-modal-manual").value.trim()
+      };
+
+      try {
+        const data = await fetchApiProduk(API_PRODUK_ADMIN_URL + "?action=quick_price", {
+          method: "POST",
+          headers: getAdminHeadersProduk(true),
+          body: JSON.stringify(payload)
+        });
+        if (data.item) updateItemDiStateProduk(data.item);
+        tutupQuickPrice();
+        if (typeof showToast === "function") showToast(data.message || "Harga diperbarui.", "success");
+      } catch (err) {
+        setProdukFeedback("qp-feedback-box", err.message, "err");
+      } finally {
+        produkSedangSimpan = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // ---- 3. FORM TAMBAH / EDIT PRODUK ----
+    let pfRefModalH2h = 0;
+
+    function bukaFormProdukBaru(prefill = null) {
+      document.getElementById("pf-title").textContent = prefill ? "Tambah dari Master H2H" : "Tambah Produk Baru";
+      document.getElementById("pf-mode").value = "create";
+      document.getElementById("pf-old-kode").value = "";
+      document.getElementById("pf-kode").value = prefill ? prefill.kode : "";
+      document.getElementById("pf-urutan").value = "";
+      document.getElementById("pf-nama").value = prefill ? prefill.produk : "";
+      document.getElementById("pf-provider").value = "";
+      document.getElementById("pf-kategori").value = prefill ? (prefill.kategori || "") : "";
+      document.getElementById("pf-harga-jual").value = prefill ? (Number(prefill.harga_modal || 0) + 2000) : "";
+      document.getElementById("pf-modal-manual").value = "";
+      document.getElementById("pf-ket-full").value = prefill ? (prefill.keterangan || "") : "";
+      document.getElementById("pf-note").value = "";
+      document.getElementById("pf-aktif").checked = true;
+      pfRefModalH2h = prefill ? Number(prefill.harga_modal || 0) : 0;
+      document.getElementById("pf-ref-h2h").textContent = prefill
+        ? `Modal H2H: ${formatRupiahProduk(pfRefModalH2h)}`
+        : "Modal H2H: (otomatis jika kode ada di master)";
+      setProdukFeedback("pf-feedback-box", "");
+      hitungPreviewMarginForm();
+
+      const modal = document.getElementById("modal-produk-form");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function bukaFormEditProduk(kode) {
+      const it = produkListData.find((x) => x.kode === kode);
+      if (!it) return;
+      document.getElementById("pf-title").textContent = "Edit Produk: " + it.kode;
+      document.getElementById("pf-mode").value = "edit";
+      document.getElementById("pf-old-kode").value = it.kode;
+      document.getElementById("pf-kode").value = it.kode;
+      document.getElementById("pf-urutan").value = it.urutan;
+      document.getElementById("pf-nama").value = it.nama;
+      document.getElementById("pf-provider").value = it.provider;
+      document.getElementById("pf-kategori").value = it.kategori;
+      document.getElementById("pf-harga-jual").value = it.harga_jual;
+      document.getElementById("pf-modal-manual").value = (it.harga_modal_manual !== null && it.harga_modal_manual !== undefined) ? it.harga_modal_manual : "";
+      document.getElementById("pf-ket-full").value = (it.keterangan_full && it.keterangan_full !== "-") ? it.keterangan_full : "";
+      document.getElementById("pf-note").value = (it.note && it.note !== "-") ? it.note : "";
+      document.getElementById("pf-aktif").checked = Boolean(it.aktif);
+      pfRefModalH2h = Number(it.harga_modal_h2h || 0);
+      document.getElementById("pf-ref-h2h").textContent = it.ada_di_master
+        ? `Modal H2H: ${formatRupiahProduk(pfRefModalH2h)}`
+        : "Tidak ada di master_produk";
+      setProdukFeedback("pf-feedback-box", "");
+      hitungPreviewMarginForm();
+
+      const modal = document.getElementById("modal-produk-form");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function tutupFormProduk() {
+      const modal = document.getElementById("modal-produk-form");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function hitungPreviewMarginForm() {
+      const jual = Number(document.getElementById("pf-harga-jual").value || 0);
+      const manRaw = document.getElementById("pf-modal-manual").value.trim();
+      const modalEf = manRaw !== "" ? Number(manRaw) : pfRefModalH2h;
+      const margin = jual - modalEf;
+      const el = document.getElementById("pf-preview-margin");
+      el.textContent = "Laba: " + formatRupiahProduk(margin);
+      el.className = "font-extrabold flex-shrink-0 " + (margin < 0 ? "text-red-400" : (margin === 0 ? "text-amber-300" : "text-emerald-400"));
+    }
+
+    async function simpanFormProduk(e) {
+      e.preventDefault();
+      if (produkSedangSimpan) return;
+      produkSedangSimpan = true;
+      const btn = document.getElementById("btn-pf-simpan");
+      if (btn) btn.disabled = true;
+
+      const oldKode = document.getElementById("pf-old-kode").value.trim();
+      const newKode = document.getElementById("pf-kode").value.trim();
+      const payload = {
+        mode: document.getElementById("pf-mode").value,
+        old_kode: oldKode,
+        kode: newKode,
+        urutan: document.getElementById("pf-urutan").value.trim(),
+        nama: document.getElementById("pf-nama").value.trim(),
+        provider: document.getElementById("pf-provider").value.trim(),
+        kategori: document.getElementById("pf-kategori").value.trim(),
+        harga_jual: document.getElementById("pf-harga-jual").value,
+        harga_modal_manual: document.getElementById("pf-modal-manual").value.trim(),
+        keterangan_full: document.getElementById("pf-ket-full").value.trim(),
+        note: document.getElementById("pf-note").value.trim(),
+        aktif: document.getElementById("pf-aktif").checked ? 1 : 0
+      };
+
+      try {
+        const data = await fetchApiProduk(API_PRODUK_ADMIN_URL + "?action=save", {
+          method: "POST",
+          headers: getAdminHeadersProduk(true),
+          body: JSON.stringify(payload)
+        });
+        if (oldKode && oldKode !== newKode) {
+          produkListData = produkListData.filter((x) => x.kode !== oldKode);
+        }
+        if (data.item) updateItemDiStateProduk(data.item);
+        tutupFormProduk();
+        if (typeof showToast === "function") showToast(data.message || "Produk tersimpan.", "success");
+      } catch (err) {
+        setProdukFeedback("pf-feedback-box", err.message, "err");
+      } finally {
+        produkSedangSimpan = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // ---- 4. HAPUS PRODUK ----
+    function bukaKonfirmasiHapusProduk(kode) {
+      const it = produkListData.find((x) => x.kode === kode);
+      if (!it) return;
+      produkHapusAktif = it;
+      document.getElementById("hapus-produk-kode").textContent = it.kode;
+      document.getElementById("hapus-produk-nama").textContent = it.nama;
+      document.getElementById("hapus-produk-provider").textContent = it.provider;
+      document.getElementById("hapus-produk-harga").textContent = formatRupiahProduk(it.harga_jual);
+      const modal = document.getElementById("modal-hapus-produk");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function tutupModalHapusProduk() {
+      const modal = document.getElementById("modal-hapus-produk");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      produkHapusAktif = null;
+    }
+
+    async function eksekusiHapusProduk() {
+      if (!produkHapusAktif) return;
+      const btn = document.getElementById("btn-konfirmasi-hapus-produk");
+      if (btn) btn.disabled = true;
+      const kode = produkHapusAktif.kode;
+
+      try {
+        const data = await fetchApiProduk(API_PRODUK_ADMIN_URL + "?action=delete", {
+          method: "POST",
+          headers: getAdminHeadersProduk(true),
+          body: JSON.stringify({ kode })
+        });
+        produkListData = produkListData.filter((x) => x.kode !== kode);
+        hitungUlangStatistikDariList();
+        terapkanFilterProduk(false);
+        tutupModalHapusProduk();
+        if (typeof showToast === "function") showToast(data.message || "Produk dihapus.", "success");
+      } catch (err) {
+        setProdukFeedback("produk-feedback-box", "Gagal menghapus: " + err.message, "err");
+        tutupModalHapusProduk();
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // ---- 5. JELAJAHI MASTER_PRODUK (OKECONNECT) ----
+    function bukaModalMasterH2h() {
+      const modal = document.getElementById("modal-master-h2h");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (masterSearchResults.length === 0) cariMasterProdukAdmin();
+    }
+
+    function tutupModalMasterH2h() {
+      const modal = document.getElementById("modal-master-h2h");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function cariMasterProdukAdmin() {
+      const q = (document.getElementById("master-search-input")?.value || "").trim();
+      const kat = (document.getElementById("master-filter-kat")?.value || "").trim();
+      const onlyNew = document.getElementById("master-only-new")?.checked ? "1" : "0";
+      const listEl = document.getElementById("master-list-container");
+      const countEl = document.getElementById("master-count-label");
+      if (listEl) listEl.innerHTML = `<div class="text-center text-xs text-gray-400 py-6">Mencari di master_produk...</div>`;
+
+      try {
+        const url = `${API_PRODUK_ADMIN_URL}?action=search_master&q=${encodeURIComponent(q)}&kategori=${encodeURIComponent(kat)}&only_new=${onlyNew}&limit=60`;
+        const data = await fetchApiProduk(url, { method: "GET", headers: getAdminHeadersProduk(false) });
+
+        masterSearchResults = Array.isArray(data.items) ? data.items : [];
+        const selKat = document.getElementById("master-filter-kat");
+        if (selKat && Array.isArray(data.kategoris) && selKat.options.length <= 1) {
+          selKat.innerHTML = `<option value="">Semua Kategori H2H</option>` +
+            data.kategoris.map((k) => `<option value="${escapeHtmlProduk(k)}">${escapeHtmlProduk(k)}</option>`).join("");
+        }
+        if (countEl) countEl.textContent = `Ditemukan ${masterSearchResults.length} produk (maks 60 ditampilkan).`;
+
+        if (masterSearchResults.length === 0) {
+          listEl.innerHTML = `<div class="text-center text-xs text-gray-400 py-6">Tidak ada hasil di master_produk.</div>`;
+          return;
+        }
+        listEl.innerHTML = masterSearchResults.map((m, idx) => `
+          <div class="bg-gray-900 border border-gray-700 rounded-xl p-2.5 flex items-start justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-mono font-bold text-purple-300">${escapeHtmlProduk(m.kode)}</span>
+                ${m.gangguan ? `<span class="text-[9px] px-1 rounded bg-amber-500/20 text-amber-300">GANGGUAN</span>` : ""}
+                ${m.sudah_dijual ? `<span class="text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-300">DIJUAL</span>` : ""}
+              </div>
+              <p class="font-semibold text-white text-[11px] leading-snug mt-0.5">${escapeHtmlProduk(m.produk)}</p>
+              <p class="text-[10px] text-gray-400">${escapeHtmlProduk(m.kategori)} • Modal: <b class="text-emerald-400">${formatRupiahProduk(m.harga_modal)}</b></p>
+            </div>
+            <button type="button" onclick="pilihProdukDariMaster(${idx})" class="px-2.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-[10px] font-bold flex-shrink-0">
+              + Ambil
+            </button>
+          </div>
+        `).join("");
+      } catch (err) {
+        if (listEl) listEl.innerHTML = `<div class="text-center text-xs text-red-400 py-6">${escapeHtmlProduk(err.message)}</div>`;
+      }
+    }
+
+    function pilihProdukDariMaster(idx) {
+      const m = masterSearchResults[idx];
+      if (!m) return;
+      tutupModalMasterH2h();
+      bukaFormProdukBaru(m);
+    }
+
+    // ---- 6. TARIK HARGA H2H MANUAL ----
+    async function syncHargaH2hManual() {
+      if (produkSedangSyncH2h) return;
+      produkSedangSyncH2h = true;
+      const ikon = document.getElementById("ikon-sync-h2h");
+      if (ikon) ikon.className = "fas fa-spinner fa-spin";
+      setProdukFeedback("produk-feedback-box", "Menarik data harga terbaru dari OKEConnect...", "info");
+
+      try {
+        const data = await fetchApiProduk(API_PRODUK_ADMIN_URL + "?action=sync_h2h_now", {
+          method: "POST",
+          headers: getAdminHeadersProduk(true),
+          body: JSON.stringify({})
+        });
+        setProdukFeedback("produk-feedback-box", data.message || "Sinkronisasi H2H berhasil!", "ok");
+        await muatDaftarProdukAdmin(false);
+      } catch (err) {
+        setProdukFeedback("produk-feedback-box", "Gagal tarik H2H: " + err.message, "err");
+      } finally {
+        produkSedangSyncH2h = false;
+        if (ikon) ikon.className = "fas fa-cloud-download-alt";
+      }
+    }
+
+    // ---- 7. KUNCI / BUKA KUNCI MARIADB (katalog_source_mode) ----
+    async function toggleSourceModeProduk() {
+      const targetMode = produkMetaState.sourceMode === "mariadb_only" ? "hybrid" : "mariadb_only";
+      const pesanKonfirmasi = targetMode === "mariadb_only"
+        ? "Kunci katalog ke MariaDB? Setelah ini, tombol sinkronisasi Google Sheets (sync_daftar_harga.php) akan ditolak agar tidak menimpa data web."
+        : "Buka kembali mode Hybrid (Google Sheets diizinkan menulis ulang ke MariaDB)?";
+      if (!confirm(pesanKonfirmasi)) return;
+
+      try {
+        const data = await fetchApiProduk(API_PRODUK_ADMIN_URL + "?action=set_source_mode", {
+          method: "POST",
+          headers: getAdminHeadersProduk(true),
+          body: JSON.stringify({ mode: targetMode })
+        });
+        produkMetaState.sourceMode = data.katalog_source_mode || targetMode;
+        renderMetaProdukAdmin();
+        setProdukFeedback("produk-feedback-box", data.message, "ok");
+      } catch (err) {
+        setProdukFeedback("produk-feedback-box", "Gagal ubah mode katalog: " + err.message, "err");
+      }
+    }
+
+    // ---- 8. SAKELAR PROMO (enable_diskon_promo via api_config_admin.php) ----
+    async function togglePromoDiskonProduk() {
+      const targetVal = !produkMetaState.promoAktif;
+      try {
+        const data = await fetchApiProduk(API_CONFIG_ADMIN_URL + "?action=update_setting", {
+          method: "POST",
+          headers: getAdminHeadersProduk(true),
+          body: JSON.stringify({ key: "enable_diskon_promo", value: targetVal ? "1" : "0" })
+        });
+        produkMetaState.promoAktif = targetVal;
+        renderMetaProdukAdmin();
+        if (typeof showToast === "function") {
+          showToast(data.message || ("Promo " + (targetVal ? "DIAKTIFKAN" : "DINONAKTIFKAN")), "success");
+        }
+      } catch (err) {
+        setProdukFeedback("produk-feedback-box", "Gagal ubah sakelar promo: " + err.message, "err");
+      }
+    }
+
+    // ---- 9. EXPORT CSV ----
+    async function exportCsvProduk(sep = "semi") {
+      try {
+        const res = await fetch(`${API_PRODUK_ADMIN_URL}?action=export_csv&sep=${encodeURIComponent(sep)}&_t=${Date.now()}`, {
+          method: "GET",
+          credentials: "include",
+          headers: getAdminHeadersProduk(false)
+        });
+        if (res.status === 401) {
+          if (typeof tanganiAuthError === "function") tanganiAuthError();
+          return;
+        }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `katalog_deka_reload_${sep}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        if (typeof showToast === "function") showToast("File CSV berhasil diunduh.", "success");
+      } catch (err) {
+        setProdukFeedback("produk-feedback-box", "Gagal export CSV: " + err.message, "err");
+      }
+    }
+
+    // ---- 10. IMPORT CSV (DRY-RUN PREVIEW + SIMPAN) ----
+    function bukaModalImportCsv() {
+      resetPreviewCsv();
+      setProdukFeedback("csv-feedback-box", "");
+      const modal = document.getElementById("modal-import-csv");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function tutupModalImportCsv() {
+      const modal = document.getElementById("modal-import-csv");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function onPilihFileCsv(e) {
+      const f = e.target.files?.[0];
+      const lbl = document.getElementById("csv-file-label");
+      if (lbl) lbl.textContent = f ? f.name : "Pilih File .csv (Maks 2 MB)";
+      resetPreviewCsv();
+    }
+
+    function resetPreviewCsv() {
+      csvPreviewReady = false;
+      const prevBox = document.getElementById("csv-preview-box");
+      if (prevBox) {
+        prevBox.classList.add("hidden");
+        prevBox.innerHTML = "";
+      }
+      const btnCommit = document.getElementById("btn-csv-commit");
+      if (btnCommit) {
+        btnCommit.disabled = true;
+        btnCommit.className = "flex-1 bg-gray-700 text-gray-400 font-bold py-2.5 rounded-xl transition text-xs cursor-not-allowed";
+      }
+    }
+
+    async function prosesImportCsv(dryRun = true) {
+      if (!dryRun && !csvPreviewReady) return;
+      if (!dryRun && !confirm("Yakin menyimpan perubahan CSV ini ke database daftar_harga?")) return;
+
+      const fileInput = document.getElementById("csv-file-input");
+      const pasteText = (document.getElementById("csv-paste-input")?.value || "").trim();
+      const replaceMissing = document.getElementById("csv-replace-missing")?.checked ? "1" : "0";
+      const file = fileInput?.files?.[0] || null;
+
+      if (!file && !pasteText) {
+        setProdukFeedback("csv-feedback-box", "Pilih file .csv atau tempel teks CSV terlebih dahulu.", "warn");
+        return;
+      }
+
+      const fd = new FormData();
+      fd.append("dry_run", dryRun ? "1" : "0");
+      fd.append("replace_missing", replaceMissing);
+      if (file) fd.append("file", file);
+      else fd.append("csv_text", pasteText);
+
+      const headers = {};
+      if (typeof adminToken !== "undefined" && adminToken) {
+        headers["Authorization"] = "Bearer " + adminToken;
+      }
+
+      try {
+        setProdukFeedback("csv-feedback-box", dryRun ? "Menganalisis CSV..." : "Menyimpan ke database...", "info");
+        const data = await fetchApiProduk(API_PRODUK_ADMIN_URL + "?action=import_csv", {
+          method: "POST",
+          headers,
+          body: fd
+        });
+
+        if (dryRun) {
+          csvPreviewReady = true;
+          const prevBox = document.getElementById("csv-preview-box");
+          if (prevBox) {
+            prevBox.classList.remove("hidden");
+            const contoh = (data.contoh_perubahan_harga || []).slice(0, 5)
+              .map((c) => `<li><code>${escapeHtmlProduk(c.kode)}</code>: ${formatRupiahProduk(c.lama)} → <b>${formatRupiahProduk(c.baru)}</b></li>`).join("");
+            prevBox.innerHTML = `
+              <p class="font-bold text-emerald-300">Hasil Preview (${escapeHtmlProduk(data.delimiter || "-")})</p>
+              <p>Total baris valid: <b>${data.total_baris}</b> • Baru: <b class="text-emerald-400">${data.tambah_baru}</b> • Update: <b class="text-blue-300">${data.update}</b> • Hapus: <b class="text-red-400">${data.akan_dihapus || 0}</b></p>
+              ${contoh ? `<ul class="list-disc list-inside text-[10px] text-gray-300 mt-1">${contoh}</ul>` : ""}
+            `;
+          }
+          const btnCommit = document.getElementById("btn-csv-commit");
+          if (btnCommit) {
+            btnCommit.disabled = false;
+            btnCommit.className = "flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl transition text-xs";
+          }
+          setProdukFeedback("csv-feedback-box", data.message || "Preview siap. Klik '2. Simpan DB' untuk menerapkan.", "ok");
+        } else {
+          setProdukFeedback("csv-feedback-box", data.message || "Import CSV berhasil!", "ok");
+          resetPreviewCsv();
+          await muatDaftarProdukAdmin(false);
+        }
+      } catch (err) {
+        setProdukFeedback("csv-feedback-box", err.message, "err");
+      }
+    }
+
   </script>
 </body>
 </html>
