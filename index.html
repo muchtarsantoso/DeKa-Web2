@@ -1366,7 +1366,7 @@
             <i class="fas fa-cloud-upload-alt"></i>
             <span id="bg-file-btn-label">Pilih Gambar (JPG / PNG / WebP / GIF)</span>
           </button>
-          <p id="bg-file-info" class="text-[10px] text-gray-400 leading-snug">Otomatis dikompres di browser &amp; tersimpan di folder Google Drive <b>DeKa Reload Backgrounds</b>.</p>
+          <p id="bg-file-info" class="text-[10px] text-gray-400 leading-snug">Otomatis dikompres di browser &amp; tersimpan di hosting K-Play (<b>uploads/backgrounds</b>).</p>
         </div>
 
         <!-- Input URL Manual -->
@@ -1440,7 +1440,7 @@
       </div>
     </div>
 
-    <!-- MODAL LOGIN ADMIN -->
+    <!-- MODAL LOGIN ADMIN →
 
     <div id="modal-login-admin" class="fixed inset-0 bg-gray-900/95 z-[75] hidden flex-col items-center justify-center p-4 backdrop-blur-sm">
       <div class="bg-gray-800 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative animate-struk">
@@ -1456,7 +1456,7 @@
         <form onsubmit="submitLoginAdmin(event)" class="space-y-3.5">
           <div>
             <label class="text-[11px] text-gray-300 font-semibold block mb-1">Email / No. WA / Username</label>
-            <input type="text" id="login-identifier" required placeholder="Contoh: atoheboy / 0881..." class="w-full bg-gray-900 border border-gray-600 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-blue-500">
+            <input type="text" id="login-identifier" required placeholder="Contoh: admin / email admin" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-blue-500">
           </div>
 
           <div>
@@ -2128,8 +2128,11 @@
     // KONFIGURASI BACKEND & CACHE LOKAL (SELARAS bayar.html & transaksi.html)
     // ====================================================================
     const webAppUrl = "https://script.google.com/macros/s/AKfycbwVdzWWQZ8o1cUYnnWgmexuCOMl9wL2iw-l0GxPtkzvOGEKczoXgcmSqBcsKZUGrmDKiA/exec";
+    const API_AUTH_URL = "https://api.deka-web.online/api_auth.php";
+    const API_SETTINGS_URL = "https://api.deka-web.online/api_settings.php";
     const RIWAYAT_PHP_URL = "https://api.deka-web.online/riwayat.php";
     const LAPORAN_PHP_URL = "https://api.deka-web.online/laporan.php";
+    const ADMIN_GAS_TOKEN_KEY = "deka_admin_gas_token";
 
         const SITE_THEME_KEY = "deka_site_theme_v1";
     const SITE_BG_KEY = "deka_site_bg_v1";
@@ -2425,12 +2428,13 @@
       if (temaSyncSedangJalan || temaSedangGanti || bgSedangSimpan) return;
       temaSyncSedangJalan = true;
       try {
-        const resp = await fetch(`${webAppUrl}?action=getSiteTheme&_t=${Date.now()}`, {
+        const resp = await fetch(`${API_SETTINGS_URL}?action=public&_t=${Date.now()}`, {
           cache: "no-store"
         });
         const json = await resp.json();
-        if (json && json.site_theme) {
-          const serverTheme = normalizeSiteTheme(json.site_theme);
+        const settings = (json && json.ok && json.settings && typeof json.settings === "object") ? json.settings : null;
+        if (settings && settings.site_theme) {
+          const serverTheme = normalizeSiteTheme(settings.site_theme);
           serverSiteThemeState = serverTheme;
           if (serverTheme !== getSavedSiteTheme()) {
             saveSiteTheme(serverTheme);
@@ -2438,11 +2442,11 @@
             syncThemeUI(serverTheme);
           }
         }
-        if (json && json.site_bg && typeof json.site_bg === "object") {
+        if (settings && settings.site_bg && typeof settings.site_bg === "object" && !Array.isArray(settings.site_bg)) {
           const oldSig = JSON.stringify(getSavedSiteBgConfig());
-          const newSig = JSON.stringify(json.site_bg);
+          const newSig = JSON.stringify(settings.site_bg);
           if (oldSig !== newSig) {
-            saveSiteBgConfig(json.site_bg);
+            saveSiteBgConfig(settings.site_bg);
             const modalBg = document.getElementById("modal-background");
             if (modalBg && !modalBg.classList.contains("hidden") && !bgPendingFile) {
               muatNilaiFormBgModal();
@@ -2510,7 +2514,7 @@
 
       if (statusLbl) {
         if (entry && entry.url) {
-          statusLbl.textContent = entry.drive_file_id ? "Custom (Drive)" : "Custom (URL)";
+          statusLbl.textContent = entry.storage === "local" ? "Custom (Lokal)" : (entry.drive_file_id ? "Custom (Drive)" : "Custom (URL)");
         } else if (entry) {
           statusLbl.textContent = "Bawaan (Disesuaikan)";
         } else {
@@ -2532,7 +2536,7 @@
       } else {
         if (btnCancel) btnCancel.classList.add("hidden");
         if (btnLbl) btnLbl.textContent = "Pilih Gambar (JPG / PNG / WebP / GIF)";
-        if (info) info.innerHTML = 'Otomatis dikompres di browser &amp; tersimpan di folder Google Drive <b>DeKa Reload Backgrounds</b>.';
+        if (info) info.innerHTML = 'Otomatis dikompres di browser &amp; tersimpan di hosting K-Play (<b>uploads/backgrounds</b>).';
       }
     }
 
@@ -2694,6 +2698,16 @@
       if (card) card.classList.remove("hidden");
     }
 
+    function dataUrlToBlob(dataUrl, fallbackMime) {
+      const parts = (dataUrl || "").split(",");
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = (mimeMatch && mimeMatch[1]) || fallbackMime || "image/jpeg";
+      const bin = atob(parts[1] || "");
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: mime });
+    }
+
     async function simpanBackgroundAdmin() {
       if (!isAdminLoggedIn()) {
         tutupModalBackground();
@@ -2715,46 +2729,61 @@
         return;
       }
 
-      const payload = {
-        action: "adminSetSiteBg",
-        token: getAdminToken(),
-        theme: target,
-        apply_all: applyAll,
-        position: pos,
-        size: size,
-        overlay: overlay,
-        overlay_mode: overlayMode
-      };
-
-      if (bgPendingFile) {
-        payload.file_data_base64 = bgPendingFile.base64;
-        payload.file_name = bgPendingFile.name;
-        payload.file_mime = bgPendingFile.mime;
-      } else {
-        payload.url = rawUrl;
-        payload.clear_url = (rawUrl === "");
-      }
-
       bgSedangSimpan = true;
       const btnSave = document.getElementById("btn-bg-simpan");
       const btnReset = document.getElementById("btn-bg-reset");
       const oldHtml = btnSave ? btnSave.innerHTML : "";
       if (btnSave) { btnSave.disabled = true; btnSave.innerHTML = `<i class="fas fa-spinner fa-spin"></i><span>${bgPendingFile ? "Mengunggah..." : "Menyimpan..."}</span>`; }
       if (btnReset) btnReset.disabled = true;
-      tampilFeedbackBox("bg-feedback-box", bgPendingFile ? "Mengunggah gambar ke Google Drive & menyimpan..." : "Menyimpan pengaturan background...", "info");
+      tampilFeedbackBox("bg-feedback-box", bgPendingFile ? "Mengunggah gambar ke K-Play & menyimpan..." : "Menyimpan pengaturan background...", "info");
 
       try {
-        const res = await postGas(payload);
-        if (res && res.auth_error) {
+        let resp;
+        if (bgPendingFile) {
+          const fd = new FormData();
+          fd.append("file", dataUrlToBlob(bgPendingFile.base64, bgPendingFile.mime), bgPendingFile.name || "background.jpg");
+          fd.append("theme", target);
+          fd.append("apply_all", applyAll ? "1" : "0");
+          fd.append("position", pos);
+          fd.append("size", size);
+          fd.append("overlay", overlay === null ? "" : String(overlay));
+          fd.append("overlay_mode", overlayMode);
+
+          resp = await fetch(`${API_SETTINGS_URL}?action=upload_bg`, {
+            method: "POST",
+            credentials: "include",
+            headers: getPhpAuthHeaders(false),
+            body: fd
+          });
+        } else {
+          resp = await fetch(`${API_SETTINGS_URL}?action=save_bg`, {
+            method: "POST",
+            credentials: "include",
+            headers: getPhpAuthHeaders(true),
+            body: JSON.stringify({
+              theme: target,
+              apply_all: applyAll,
+              url: rawUrl,
+              clear_url: (rawUrl === ""),
+              position: pos,
+              size: size,
+              overlay: overlay,
+              overlay_mode: overlayMode
+            })
+          });
+        }
+
+        const res = await resp.json();
+        if (resp.status === 401 || (res && res.auth_error)) {
           tutupModalBackground();
           tanganiAuthError();
           return;
         }
-        if (res && res.success) {
+        if (res && (res.ok || res.success)) {
           bgPendingFile = null;
           const inpFile = document.getElementById("bg-file-input");
           if (inpFile) inpFile.value = "";
-          if (res.site_bg && typeof res.site_bg === "object") {
+          if (res.site_bg && typeof res.site_bg === "object" && !Array.isArray(res.site_bg)) {
             saveSiteBgConfig(res.site_bg);
           }
           muatNilaiFormBgModal();
@@ -2764,7 +2793,7 @@
           tampilFeedbackBox("bg-feedback-box", (res && res.message) || "Gagal menyimpan background.", "error");
         }
       } catch (e) {
-        tampilFeedbackBox("bg-feedback-box", "Koneksi ke server gagal saat menyimpan background.", "error");
+        tampilFeedbackBox("bg-feedback-box", "Koneksi ke server K-Play gagal saat menyimpan background.", "error");
       } finally {
         bgSedangSimpan = false;
         if (btnSave) { btnSave.disabled = false; btnSave.innerHTML = oldHtml; }
@@ -2772,7 +2801,7 @@
       }
     }
 
-        async function resetBackgroundAdmin() {
+    async function resetBackgroundAdmin() {
       if (!isAdminLoggedIn()) {
         tutupModalBackground();
         return bukaModalLogin();
@@ -2780,7 +2809,7 @@
       if (bgSedangSimpan) return;
       const target = normalizeSiteTheme(document.getElementById("bg-theme-select")?.value || getSavedSiteTheme());
       const applyAll = Boolean(document.getElementById("bg-apply-all")?.checked);
-      const konf = applyAll
+const konf = applyAll
         ? "Kembalikan SEMUA tema ke background bawaan?"
         : `Kembalikan tema ${target.toUpperCase()} ke background bawaan?`;
       if (!confirm(konf)) return;
@@ -2788,20 +2817,24 @@
       bgSedangSimpan = true;
       tampilFeedbackBox("bg-feedback-box", "Mengembalikan ke bawaan...", "info");
       try {
-        const res = await postGas({
-          action: "adminResetSiteBg",
-          token: getAdminToken(),
-          theme: target,
-          reset_all: applyAll
+        const resp = await fetch(`${API_SETTINGS_URL}?action=reset_bg`, {
+          method: "POST",
+          credentials: "include",
+          headers: getPhpAuthHeaders(true),
+          body: JSON.stringify({
+            theme: target,
+            reset_all: applyAll
+          })
         });
-        if (res && res.auth_error) {
+        const res = await resp.json();
+        if (resp.status === 401 || (res && res.auth_error)) {
           tutupModalBackground();
           tanganiAuthError();
           return;
         }
-        if (res && res.success) {
+        if (res && (res.ok || res.success)) {
           bgPendingFile = null;
-          if (res.site_bg && typeof res.site_bg === "object") {
+          if (res.site_bg && typeof res.site_bg === "object" && !Array.isArray(res.site_bg)) {
             saveSiteBgConfig(res.site_bg);
           }
           muatNilaiFormBgModal();
@@ -2811,7 +2844,7 @@
           tampilFeedbackBox("bg-feedback-box", (res && res.message) || "Gagal mereset background.", "error");
         }
       } catch (e) {
-        tampilFeedbackBox("bg-feedback-box", "Koneksi ke server gagal.", "error");
+        tampilFeedbackBox("bg-feedback-box", "Koneksi ke server K-Play gagal.", "error");
       } finally {
         bgSedangSimpan = false;
       }
@@ -2852,21 +2885,30 @@
       tampilFeedbackBox("tema-feedback-box", `Menyimpan tema ${meta.label} ke server global...`, "info");
 
       try {
-        const res = await postGas({
-          action: "adminSetSiteTheme",
-          token: getAdminToken(),
-          theme: targetTheme
+        const resp = await fetch(`${API_SETTINGS_URL}?action=set`, {
+          method: "POST",
+          credentials: "include",
+          headers: getPhpAuthHeaders(true),
+          body: JSON.stringify({
+            key: "site_theme",
+            value: targetTheme,
+            value_type: "string",
+            group_name: "theme",
+            is_public: 1
+          })
         });
-        if (res && res.auth_error) {
+        const res = await resp.json();
+        if (resp.status === 401 || (res && res.auth_error)) {
           tutupModalTema();
           tanganiAuthError();
           return;
         }
-        if (res && res.success) {
-          const aktif = saveSiteTheme(res.site_theme || targetTheme);
+        if (res && (res.ok || res.success)) {
+          const savedItem = Array.isArray(res.saved) ? res.saved.find(x => x && x.key === "site_theme") : null;
+          const aktif = saveSiteTheme((savedItem && savedItem.value) || targetTheme);
           serverSiteThemeState = aktif;
           const metaAktif = SITE_THEME_META[aktif] || meta;
-          tampilFeedbackBox("tema-feedback-box", res.message || `Tema diubah ke ${metaAktif.label} untuk semua perangkat.`, "success");
+          tampilFeedbackBox("tema-feedback-box", `Tema diubah ke ${metaAktif.label} untuk semua perangkat.`, "success");
           showToast(`Tema global: ${metaAktif.label}`, "success");
         } else {
           tampilFeedbackBox("tema-feedback-box", (res && res.message) || "Gagal menyimpan tema ke server.", "error");
@@ -2905,6 +2947,22 @@
     // ====================================================================
     function getAdminToken() {
       return (localStorage.getItem(ADMIN_TOKEN_KEY) || "").trim();
+    }
+
+    function getAdminGasToken() {
+      return (localStorage.getItem(ADMIN_GAS_TOKEN_KEY) || "").trim();
+    }
+
+    function isGasBridgeLoggedIn() {
+      return getAdminGasToken() !== "";
+    }
+
+    function getPhpAuthHeaders(isJson = true) {
+      const headers = {};
+      if (isJson) headers["Content-Type"] = "application/json";
+      const tok = getAdminToken();
+      if (tok) headers["Authorization"] = "Bearer " + tok;
+      return headers;
     }
 
     function isAdminLoggedIn() {
@@ -3311,16 +3369,38 @@
     }
 
     async function postGas(payload) {
+      const bodyObj = Object.assign({}, payload || {});
+      const isAuthAction = bodyObj.action === "adminLogin" || bodyObj.action === "adminLogout";
+      if (Object.prototype.hasOwnProperty.call(bodyObj, "token") && !isAuthAction) {
+        const gasTok = getAdminGasToken();
+        if (!gasTok) {
+          return {
+            success: false,
+            message: "Sesi bridge GAS belum aktif. Logout lalu login ulang agar menu Saldo/PG/TG/WA/Transaksi aktif."
+          };
+        }
+        bodyObj.token = gasTok;
+      }
       const resp = await fetch(webAppUrl, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(bodyObj)
       });
-      return await resp.json();
+      const json = await resp.json();
+      if (!isAuthAction && json && json.auth_error) {
+        localStorage.removeItem(ADMIN_GAS_TOKEN_KEY);
+        showToast("Sesi sementara GAS berakhir. Logout lalu login ulang untuk menu GAS.", "warning");
+        return {
+          success: false,
+          message: "Sesi sementara GAS berakhir. Logout lalu login ulang untuk menu Saldo/PG/TG/WA/Transaksi."
+        };
+      }
+      return json;
     }
 
     function tanganiAuthError() {
       localStorage.removeItem(ADMIN_TOKEN_KEY);
+      localStorage.removeItem(ADMIN_GAS_TOKEN_KEY);
       localStorage.removeItem(ADMIN_SALDO_CACHE_KEY);
       localStorage.removeItem(ADMIN_PG_CACHE_KEY);
       localStorage.removeItem(RIWAYAT_ADMIN_CACHE_KEY);
@@ -3581,30 +3661,50 @@
       btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memverifikasi...';
 
       try {
-        const res = await postGas({ action: "adminLogin", identifier: id, password: pass });
-        if (res && res.success && res.token) {
-          localStorage.setItem(ADMIN_TOKEN_KEY, res.token);
-          const bulat = bulatkanSaldoRibuanBawah(res.sisa_saldo || "");
-          if (bulat) localStorage.setItem(ADMIN_SALDO_CACHE_KEY, bulat);
-          if (res.active_gateway) localStorage.setItem(ADMIN_PG_CACHE_KEY, res.active_gateway);
-                    if (res.site_bg && typeof res.site_bg === "object") {
-            saveSiteBgConfig(res.site_bg);
+        const respPhp = await fetch(`${API_AUTH_URL}?action=login`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier: id, password: pass, remember: true })
+        });
+        const phpRes = await respPhp.json();
+        if (!respPhp.ok || !phpRes || !phpRes.ok || !phpRes.token) {
+          errEl.textContent = (phpRes && phpRes.message) || "Login gagal. Periksa username/email & password Anda.";
+          return;
+        }
+
+        localStorage.setItem(ADMIN_TOKEN_KEY, phpRes.token);
+
+        // Bridge sementara ke GAS untuk fitur Saldo, PG, TG, WA & Kelola Transaksi (hingga Tahap 2-4 selesai)
+        let gasOk = false;
+        try {
+          const gasRes = await postGas({ action: "adminLogin", identifier: id, password: pass });
+          if (gasRes && gasRes.success && gasRes.token) {
+            gasOk = true;
+            localStorage.setItem(ADMIN_GAS_TOKEN_KEY, gasRes.token);
+            const bulat = bulatkanSaldoRibuanBawah(gasRes.sisa_saldo || "");
+            if (bulat) localStorage.setItem(ADMIN_SALDO_CACHE_KEY, bulat);
+            if (gasRes.active_gateway) localStorage.setItem(ADMIN_PG_CACHE_KEY, gasRes.active_gateway);
+          } else {
+            localStorage.removeItem(ADMIN_GAS_TOKEN_KEY);
           }
-          if (res.site_theme) {
-            serverSiteThemeState = normalizeSiteTheme(res.site_theme);
-            saveSiteTheme(serverSiteThemeState);
-          }
-          document.getElementById("login-password").value = "";
-          tutupModalLogin();
-          perbaruiUIStatusAdmin();
+        } catch (eGas) {
+          localStorage.removeItem(ADMIN_GAS_TOKEN_KEY);
+        }
+
+        document.getElementById("login-password").value = "";
+        tutupModalLogin();
+        perbaruiUIStatusAdmin();
+        syncSiteThemeFromServer();
+        if (gasOk) {
           showToast("Login berhasil! Mode Admin aktif.", "success");
           muatSaldoHeaderAdmin(false);
           muatConfigPgAdmin(false);
         } else {
-          errEl.textContent = (res && res.message) || "Login gagal. Periksa kembali kredensial Anda.";
+          showToast("Login K-Play berhasil! Bridge GAS belum aktif (pastikan password sama jika perlu menu GAS).", "warning");
         }
       } catch (err) {
-        errEl.textContent = "Gagal terhubung ke server GAS.";
+        errEl.textContent = "Gagal terhubung ke server autentikasi K-Play.";
       } finally {
         btn.disabled = false;
         btn.innerHTML = oldHtml;
@@ -3615,7 +3715,9 @@
       tutupMenuUtama();
       if (!confirm("Keluar dari Mode Administrator?")) return;
       const token = getAdminToken();
+      const gasToken = getAdminGasToken();
       localStorage.removeItem(ADMIN_TOKEN_KEY);
+      localStorage.removeItem(ADMIN_GAS_TOKEN_KEY);
       localStorage.removeItem(ADMIN_SALDO_CACHE_KEY);
       localStorage.removeItem(ADMIN_PG_CACHE_KEY);
       localStorage.removeItem(RIWAYAT_ADMIN_CACHE_KEY);
@@ -3624,16 +3726,24 @@
       perbaruiUIStatusAdmin();
       showToast("Anda telah logout.", "info");
 
+      const jobs = [];
       if (token) {
-        Promise.allSettled([
-          postGas({ action: "adminLogout", token }),
-          fetch(LAPORAN_PHP_URL, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ action: "logout", token })
-          })
-        ]);
+        jobs.push(fetch(`${API_AUTH_URL}?action=logout`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token }
+        }));
+        jobs.push(fetch(LAPORAN_PHP_URL, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+          body: JSON.stringify({ action: "logout", token })
+        }));
       }
+      if (gasToken) {
+        jobs.push(postGas({ action: "adminLogout", token: gasToken }));
+      }
+      if (jobs.length) Promise.allSettled(jobs);
     }
 
     // ====================================================================
@@ -4551,7 +4661,8 @@
       try {
         const resp = await fetch(LAPORAN_PHP_URL, {
           method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          credentials: "include",
+          headers: getPhpAuthHeaders(true),
           body: JSON.stringify({
             action: "get_laporan",
             token: getAdminToken(),
@@ -5478,7 +5589,8 @@
           postGas({ action: "adminHapusTrx", token, id_trx: targetId }),
           fetch(LAPORAN_PHP_URL, {
             method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            credentials: "include",
+            headers: getPhpAuthHeaders(true),
             body: JSON.stringify({ action: "delete_trx", token, id_trx: targetId })
           }).then(r => r.json())
         ]);
@@ -5538,7 +5650,7 @@
       setInterval(updateBannerMaintenance, 1000);
       perbaruiUIStatusAdmin();
 
-      if (isAdminLoggedIn()) {
+      if (isAdminLoggedIn() && isGasBridgeLoggedIn()) {
         muatSaldoHeaderAdmin(false);
         muatConfigPgAdmin(false);
       }
