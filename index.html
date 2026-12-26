@@ -1513,7 +1513,7 @@
       </div>
     </div>
 
-    <!-- MODAL LOGIN ADMIN -->
+    <!-- MODAL LOGIN ADMIN --> 
 
     <div id="modal-login-admin" class="fixed inset-0 bg-gray-900/95 z-[75] hidden flex-col items-center justify-center p-4 backdrop-blur-sm">
       <div class="bg-gray-800 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative animate-struk">
@@ -1614,7 +1614,7 @@
 
         <div class="mt-4 pt-3 border-t border-gray-700/80 text-[10px] text-gray-400 leading-relaxed flex items-start gap-2">
           <i class="fas fa-info-circle text-amber-400 mt-0.5 flex-shrink-0"></i>
-          <span>Pengaturan gateway disimpan di MariaDB (<code class="text-cyan-300">app_settings</code>). Untuk memakai KPayment, pastikan <b class="text-gray-200">KPAYMENT_API_KEY</b> sudah diisi di <code class="text-cyan-300">integrations.php</code> (dan <code class="text-cyan-300">Untitled 2.gs</code> selama masa transisi hingga Tahap 4).</span>
+          <span>Pengaturan gateway disimpan di MariaDB (<code class="text-cyan-300">app_settings</code>). Untuk memakai KPayment, pastikan <b class="text-gray-200">KPAYMENT_API_KEY</b> sudah diisi di <code class="text-cyan-300">integrations.php</code>  .</span>
         </div>
       </div>
     </div>
@@ -2022,7 +2022,7 @@
               <option value="DIALIHKAN">DIALIHKAN (Sudah Dibuat ID Baru)</option>
             </select>
             <p id="peringatan-status-proses" class="hidden text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2 mt-1.5 leading-relaxed">
-              <i class="fas fa-bolt mr-1"></i> Mengubah status ke <b>PROSES</b> akan langsung menembak pengisian ke server OKEConnect via tembak.php!
+              <i class="fas fa-bolt mr-1"></i> Mengubah status ke <b>PROSES</b> akan langsung menembak pengisian ke server OKEConnect!
             </p>
             <p id="info-status-maintenance-edit" class="hidden text-[10px] text-purple-200 bg-purple-500/10 border border-purple-500/30 rounded-lg p-2 mt-1.5 leading-relaxed"></p>
             <label id="wrap-batal-antre-maint" class="hidden mt-1.5 flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2 cursor-pointer">
@@ -2087,7 +2087,8 @@
         </div>
 
         <h3 class="font-bold text-base text-white mb-1">Hapus Transaksi?</h3>
-        <p class="text-xs text-gray-400 mb-3 leading-relaxed">Data transaksi ini akan dihapus permanen dari Google Sheets, MySQL, dan perhitungan laba.</p>
+        <p class="text-xs text-gray-400 mb-3 leading-relaxed">Data transaksi ini akan dihapus permanen dari database MariaDB dan perhitungan laba.
+</p>
 
         <div class="bg-gray-900 border border-gray-700 rounded-xl p-3 text-left text-xs space-y-1 mb-4">
           <p class="text-gray-400">ID TRX: <b id="hapus-info-id" class="text-blue-300 font-mono">-</b></p>
@@ -2587,14 +2588,14 @@
     // ====================================================================
     // KONFIGURASI BACKEND & CACHE LOKAL (SELARAS bayar.html & transaksi.html)
     // ====================================================================
-    const webAppUrl = "https://script.google.com/macros/s/AKfycbwVdzWWQZ8o1cUYnnWgmexuCOMl9wL2iw-l0GxPtkzvOGEKczoXgcmSqBcsKZUGrmDKiA/exec";
+    const API_TRANSAKSI_URL = "https://api.deka-web.online/api_transaksi.php";
     const API_AUTH_URL = "https://api.deka-web.online/api_auth.php";
     const API_SETTINGS_URL = "https://api.deka-web.online/api_settings.php";
     const API_CONFIG_ADMIN_URL = "https://api.deka-web.online/api_config_admin.php";
     const API_PRODUK_ADMIN_URL = "https://api.deka-web.online/api_produk_admin.php";
     const RIWAYAT_PHP_URL = "https://api.deka-web.online/riwayat.php";
     const LAPORAN_PHP_URL = "https://api.deka-web.online/laporan.php";
-    const ADMIN_GAS_TOKEN_KEY = "deka_admin_gas_token";
+    const ADMIN_GAS_TOKEN_KEY = "deka_admin_gas_token"; // sisa token lama untuk dibersihkan
 
         const SITE_THEME_KEY = "deka_site_theme_v1";
     const SITE_BG_KEY = "deka_site_bg_v1";
@@ -3879,30 +3880,27 @@ const konf = applyAll
 
     async function postGas(payload) {
       const bodyObj = Object.assign({}, payload || {});
-      const isAuthAction = bodyObj.action === "adminLogin" || bodyObj.action === "adminLogout";
-      if (Object.prototype.hasOwnProperty.call(bodyObj, "token") && !isAuthAction) {
-        const gasTok = getAdminGasToken();
-        if (!gasTok) {
-          return {
-            success: false,
-            message: "Sesi bridge GAS belum aktif. Logout lalu login ulang agar menu Saldo/PG/TG/WA/Transaksi aktif."
-          };
-        }
-        bodyObj.token = gasTok;
+      const tok = getAdminToken();
+      if (tok && Object.prototype.hasOwnProperty.call(bodyObj, "token")) {
+        bodyObj.token = tok;
       }
-      const resp = await fetch(webAppUrl, {
+      const resp = await fetch(API_TRANSAKSI_URL, {
         method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        credentials: "include",
+        headers: getPhpAuthHeaders(true),
         body: JSON.stringify(bodyObj)
       });
-      const json = await resp.json();
-      if (!isAuthAction && json && json.auth_error) {
-        localStorage.removeItem(ADMIN_GAS_TOKEN_KEY);
-        showToast("Sesi sementara GAS berakhir. Logout lalu login ulang untuk menu GAS.", "warning");
+      let json = null;
+      try { json = await resp.json(); } catch (e) {}
+      if (resp.status === 401 || (json && json.auth_error)) {
         return {
           success: false,
-          message: "Sesi sementara GAS berakhir. Logout lalu login ulang untuk menu Saldo/PG/TG/WA/Transaksi."
+          auth_error: true,
+          message: (json && json.message) || "Sesi admin berakhir. Silakan login kembali."
         };
+      }
+      if (!json || typeof json !== "object") {
+        return { success: false, message: `Respon server tidak valid (HTTP ${resp.status}).` };
       }
       return json;
     }
@@ -4187,35 +4185,15 @@ const konf = applyAll
         }
 
         localStorage.setItem(ADMIN_TOKEN_KEY, phpRes.token);
-
-        // Bridge sementara ke GAS untuk fitur Saldo, PG, TG, WA & Kelola Transaksi (hingga Tahap 2-4 selesai)
-        let gasOk = false;
-        try {
-          const gasRes = await postGas({ action: "adminLogin", identifier: id, password: pass });
-          if (gasRes && gasRes.success && gasRes.token) {
-            gasOk = true;
-            localStorage.setItem(ADMIN_GAS_TOKEN_KEY, gasRes.token);
-            const bulat = bulatkanSaldoRibuanBawah(gasRes.sisa_saldo || "");
-            if (bulat) localStorage.setItem(ADMIN_SALDO_CACHE_KEY, bulat);
-            if (gasRes.active_gateway) localStorage.setItem(ADMIN_PG_CACHE_KEY, gasRes.active_gateway);
-          } else {
-            localStorage.removeItem(ADMIN_GAS_TOKEN_KEY);
-          }
-        } catch (eGas) {
-          localStorage.removeItem(ADMIN_GAS_TOKEN_KEY);
-        }
+        localStorage.removeItem(ADMIN_GAS_TOKEN_KEY);
 
         document.getElementById("login-password").value = "";
         tutupModalLogin();
         perbaruiUIStatusAdmin();
         syncSiteThemeFromServer();
         muatConfigPgAdmin(false);
-        if (gasOk) {
-          showToast("Login berhasil! Mode Admin aktif.", "success");
-          muatSaldoHeaderAdmin(false);
-        } else {
-          showToast("Login K-Play berhasil! Bridge GAS belum aktif (menu PG/TG/WA tetap aktif; Saldo/Transaksi perlu password GAS sama).", "warning");
-        }
+        muatSaldoHeaderAdmin(false);
+        showToast("Login berhasil! Mode Admin aktif.", "success");
       } catch (err) {
         errEl.textContent = "Gagal terhubung ke server autentikasi K-Play.";
       } finally {
@@ -4228,8 +4206,7 @@ const konf = applyAll
       tutupMenuUtama();
       if (!confirm("Keluar dari Mode Administrator?")) return;
       const token = getAdminToken();
-      const gasToken = getAdminGasToken();
-      localStorage.removeItem(ADMIN_TOKEN_KEY);
+            localStorage.removeItem(ADMIN_TOKEN_KEY);
       localStorage.removeItem(ADMIN_GAS_TOKEN_KEY);
       localStorage.removeItem(ADMIN_SALDO_CACHE_KEY);
       localStorage.removeItem(ADMIN_PG_CACHE_KEY);
@@ -4254,9 +4231,6 @@ const konf = applyAll
           headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
           body: JSON.stringify({ action: "logout", token })
         }));
-      }
-      if (gasToken) {
-        jobs.push(postGas({ action: "adminLogout", token: gasToken }));
       }
       if (jobs.length) Promise.allSettled(jobs);
     }
@@ -5543,10 +5517,10 @@ const konf = applyAll
           } catch (ePhp) {}
 
           if (!loaded) {
-            const respGas = await fetch(`${webAppUrl}?action=getProducts&sub_action=getRiwayat`);
-            const jsonGas = await respGas.json();
-            if (Array.isArray(jsonGas)) {
-              hasilArr = jsonGas.map(x => normalisasiItemRiwayat(x, false));
+            const respPhp2 = await fetch(`${API_TRANSAKSI_URL}?action=getRiwayat&limit=50&_t=${Date.now()}`, { cache: "no-store" });
+            const jsonPhp2 = await respPhp2.json();
+            if (Array.isArray(jsonPhp2)) {
+              hasilArr = jsonPhp2.map(x => normalisasiItemRiwayat(x, false));
             }
           }
           simpanCacheLokal(RIWAYAT_PUBLIC_CACHE_KEY, hasilArr);
@@ -6092,37 +6066,16 @@ const konf = applyAll
       btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menghapus...';
 
       try {
-        const [gasSettled, phpSettled] = await Promise.allSettled([
-          postGas({ action: "adminHapusTrx", token, id_trx: targetId }),
-          fetch(LAPORAN_PHP_URL, {
-            method: "POST",
-            credentials: "include",
-            headers: getPhpAuthHeaders(true),
-            body: JSON.stringify({ action: "delete_trx", token, id_trx: targetId })
-          }).then(r => r.json())
-        ]);
-
-        const gasJson = gasSettled.status === "fulfilled" ? gasSettled.value : null;
-        const phpJson = phpSettled.status === "fulfilled" ? phpSettled.value : null;
-
-        if ((gasJson && gasJson.auth_error) || (phpJson && phpJson.auth_error)) {
+        const res = await postGas({ action: "adminHapusTrx", token, id_trx: targetId });
+        if (res && res.auth_error) {
           tutupModalHapusTrx();
           tanganiAuthError();
           return;
         }
-
-        const gasOk = Boolean(gasJson && gasJson.success);
-        const phpOk = Boolean(phpJson && phpJson.success);
-        const phpDeleted = Boolean(phpOk && Number(phpJson.deleted || 0) > 0);
-
-        if (gasOk || phpDeleted) {
+        if (res && res.success) {
           tandaiIdTerhapusLokal(targetId);
           tutupModalHapusTrx();
-          if (gasOk && !phpOk) {
-            showToast(`#${targetId} dihapus di Sheets (gagal sinkron MySQL).`, "warning");
-          } else {
-            showToast((gasJson && gasJson.message) || `Transaksi #${targetId} dihapus!`, "success");
-          }
+          showToast(res.message || `Transaksi #${targetId} dihapus!`, "success");
           if (asal === "laporan") {
             renderTabLaporan();
             muatDataLaporan(true, false);
@@ -6130,8 +6083,7 @@ const konf = applyAll
             renderDaftarRiwayat();
           }
         } else {
-          const msg = (gasJson && gasJson.message) || (phpJson && phpJson.message) || "Gagal menghapus transaksi.";
-          showToast(msg, "error");
+          showToast((res && res.message) || "Gagal menghapus transaksi.", "error");
         }
       } catch (e) {
         showToast("Gagal terhubung ke server saat menghapus.", "error");
@@ -6159,9 +6111,7 @@ const konf = applyAll
 
       if (isAdminLoggedIn()) {
         muatConfigPgAdmin(false);
-        if (isGasBridgeLoggedIn()) {
-          muatSaldoHeaderAdmin(false);
-        }
+        muatSaldoHeaderAdmin(false);
       }
 
       const params = new URLSearchParams(window.location.search);
@@ -6216,12 +6166,7 @@ const konf = applyAll
     }
 
     function getAdminHeadersProduk(isJson = true) {
-      const headers = {};
-      if (isJson) headers["Content-Type"] = "application/json";
-      if (typeof adminToken !== "undefined" && adminToken) {
-        headers["Authorization"] = "Bearer " + adminToken;
-      }
-      return headers;
+      return getPhpAuthHeaders(isJson);
     }
 
     async function fetchApiProduk(url, options = {}) {
@@ -6240,8 +6185,8 @@ const konf = applyAll
       return data;
     }
 
-    function bukaModalProdukAdmin() {
-      if (typeof tutupDropdownMenu === "function") tutupDropdownMenu();
+        function bukaModalProdukAdmin() {
+      tutupMenuUtama();
       const modal = document.getElementById("modal-produk-admin");
       if (!modal) return;
       modal.classList.remove("hidden");
@@ -7004,10 +6949,7 @@ const konf = applyAll
       if (file) fd.append("file", file);
       else fd.append("csv_text", pasteText);
 
-      const headers = {};
-      if (typeof adminToken !== "undefined" && adminToken) {
-        headers["Authorization"] = "Bearer " + adminToken;
-      }
+            const headers = getPhpAuthHeaders(false);
 
       try {
         setProdukFeedback("csv-feedback-box", dryRun ? "Menganalisis CSV..." : "Menyimpan ke database...", "info");
