@@ -380,7 +380,8 @@
     html[data-theme] #modal-laporan-admin > header,
     html[data-theme] #modal-riwayat > header,
     html[data-theme] #modal-telegram-admin > header,
-    html[data-theme] #modal-wa-admin > header {
+    html[data-theme] #modal-wa-admin > header,
+    html[data-theme] #modal-produk-admin > header {
       background-color: var(--bg-header) !important;
       border-bottom-color: var(--border-subtle) !important;
       backdrop-filter: blur(10px);
@@ -483,6 +484,8 @@
     html[data-theme] #modal-laporan-admin,
     html[data-theme] #modal-telegram-admin,
     html[data-theme] #modal-wa-admin,
+    html[data-theme] #modal-produk-admin,
+    html[data-theme] #produk-toolbar-wrap,
     html[data-theme] #list-riwayat,
     html[data-theme] #box-cari-riwayat-admin {
       background-color: var(--bg-page) !important;
@@ -492,19 +495,22 @@
       border-bottom-color: var(--border-subtle) !important;
     }
     html[data-theme] #modal-telegram-admin > div.fixed,
-    html[data-theme] #modal-wa-admin > div.fixed {
+    html[data-theme] #modal-wa-admin > div.fixed,
+    html[data-theme] #modal-produk-admin > div.fixed {
       background-color: var(--sticky-bg) !important;
       border-top-color: var(--border-subtle) !important;
     }
     html[data-theme] #modal-riwayat header button,
     html[data-theme] #modal-laporan-admin header button,
     html[data-theme] #modal-telegram-admin header button,
-    html[data-theme] #modal-wa-admin header button {
+    html[data-theme] #modal-wa-admin header button,
+    html[data-theme] #modal-produk-admin header button {
       border-color: var(--border-subtle) !important;
     }
     html[data-theme] #modal-laporan-admin header .bg-gray-800,
     html[data-theme] #modal-telegram-admin header .bg-gray-800,
-    html[data-theme] #modal-wa-admin header .bg-gray-800 {
+    html[data-theme] #modal-wa-admin header .bg-gray-800,
+    html[data-theme] #modal-produk-admin header .bg-gray-800 {
       background-color: var(--bg-card) !important;
     }
 
@@ -512,19 +518,22 @@
     html[data-theme] #list-riwayat .bg-gray-800,
     html[data-theme] #konten-laporan-admin .bg-gray-800,
     html[data-theme] #modal-telegram-admin .bg-gray-800,
-    html[data-theme] #modal-wa-admin .bg-gray-800 {
+    html[data-theme] #modal-wa-admin .bg-gray-800,
+    html[data-theme] #modal-produk-admin .bg-gray-800 {
       background-color: var(--bg-card) !important;
     }
     html[data-theme] #list-riwayat .border-gray-700,
     html[data-theme] #konten-laporan-admin .border-gray-700,
     html[data-theme] #modal-telegram-admin .border-gray-700,
-    html[data-theme] #modal-wa-admin .border-gray-700 {
+    html[data-theme] #modal-wa-admin .border-gray-700,
+    html[data-theme] #modal-produk-admin .border-gray-700 {
       border-color: var(--border-subtle) !important;
     }
     html[data-theme] #list-riwayat .bg-gray-900,
     html[data-theme] #konten-laporan-admin .bg-gray-900,
     html[data-theme] #modal-telegram-admin .bg-gray-900,
-    html[data-theme] #modal-wa-admin .bg-gray-900 {
+    html[data-theme] #modal-wa-admin .bg-gray-900,
+    html[data-theme] #modal-produk-admin .bg-gray-900 {
       background-color: var(--bg-card-inner) !important;
     }
     html[data-theme] #list-riwayat .border-gray-700\/70,
@@ -559,8 +568,37 @@
     html[data-theme] #modal-duplikat-trx,
     html[data-theme] #modal-hapus-trx,
     html[data-theme] #modal-panduan,
-    html[data-theme] #modal-password {
+    html[data-theme] #modal-password,
+    html[data-theme] #modal-produk-form,
+    html[data-theme] #modal-quick-price,
+    html[data-theme] #modal-master-h2h,
+    html[data-theme] #modal-import-csv,
+    html[data-theme] #modal-hapus-produk {
       background-color: var(--modal-backdrop) !important;
+    }
+    html[data-theme] #modal-produk-form > div,
+    html[data-theme] #modal-quick-price > div,
+    html[data-theme] #modal-master-h2h > div,
+    html[data-theme] #modal-import-csv > div,
+    html[data-theme] #modal-hapus-produk > div {
+      background-color: var(--modal-bg) !important;
+      border-color: var(--border-strong) !important;
+      box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 var(--card-inset);
+    }
+    html[data-theme] #modal-produk-form h3,
+    html[data-theme] #modal-quick-price h3,
+    html[data-theme] #modal-master-h2h h3,
+    html[data-theme] #modal-import-csv h3,
+    html[data-theme] #modal-hapus-produk h3 {
+      color: var(--text-heading) !important;
+    }
+    html[data-theme] #modal-produk-form .bg-gray-900,
+    html[data-theme] #modal-quick-price .bg-gray-900,
+    html[data-theme] #modal-master-h2h .bg-gray-900,
+    html[data-theme] #modal-import-csv .bg-gray-900,
+    html[data-theme] #modal-hapus-produk .bg-gray-900 {
+      background-color: var(--bg-card-inner) !important;
+      border-color: var(--border-subtle) !important;
     }
         html[data-theme] #modal-login-admin > div,
     html[data-theme] #modal-pg-admin > div,
@@ -643,7 +681,24 @@
     html[data-theme] #wa-target-input,
     html[data-theme] #wa-test-target-input,
     html[data-theme] #modal-telegram-admin textarea,
-    html[data-theme] #modal-wa-admin textarea {
+    html[data-theme] #modal-wa-admin textarea,
+    html[data-theme] #produk-search-input,
+    html[data-theme] #produk-filter-provider,
+    html[data-theme] #produk-filter-status,
+    html[data-theme] #pf-kode,
+    html[data-theme] #pf-nama,
+    html[data-theme] #pf-provider,
+    html[data-theme] #pf-kategori,
+    html[data-theme] #pf-harga-jual,
+    html[data-theme] #pf-modal-manual,
+    html[data-theme] #pf-urutan,
+    html[data-theme] #pf-ket-full,
+    html[data-theme] #pf-note,
+    html[data-theme] #qp-harga-jual,
+    html[data-theme] #qp-modal-manual,
+    html[data-theme] #master-search-input,
+    html[data-theme] #master-filter-kat,
+    html[data-theme] #csv-paste-input {
       background-color: var(--input-bg) !important;
       border-color: var(--input-border) !important;
       color: var(--text-primary) !important;
@@ -835,6 +890,16 @@
     html[data-theme="nika"] #tab-lap-bulanan.bg-blue-600,
     html[data-theme="nika"] #tg-filter-tabs button.bg-sky-600,
     html[data-theme="nika"] #wa-filter-tabs button.bg-green-600,
+    html[data-theme="nika"] #modal-produk-admin button.bg-purple-600,
+    html[data-theme="nika"] #modal-produk-admin button.bg-emerald-600,
+    html[data-theme="nika"] #modal-produk-admin button.bg-amber-600,
+    html[data-theme="nika"] #modal-produk-admin button.bg-blue-600,
+    html[data-theme="nika"] #modal-produk-form button.bg-purple-600,
+    html[data-theme="nika"] #modal-quick-price button.bg-purple-600,
+    html[data-theme="nika"] #modal-master-h2h button.bg-purple-600,
+    html[data-theme="nika"] #modal-import-csv button.bg-purple-600,
+    html[data-theme="nika"] #modal-import-csv button.bg-emerald-600,
+    html[data-theme="nika"] #modal-hapus-produk button.bg-red-600,
     html[data-theme="nika"] #modal-panduan span.rounded-full.bg-blue-600,
     html[data-theme="nika"] .theme-option-card.is-active .rounded-full,
     html[data-theme="nika"] #banner-maint-pill,
@@ -951,6 +1016,14 @@
                   <span>Notifikasi WA K-Hub</span>
                 </span>
                 <span id="badge-menu-wa" class="text-[9px] bg-green-500/20 text-green-300 border border-green-500/30 px-1.5 py-0.5 rounded uppercase">Atur</span>
+              </button>
+
+              <button id="menu-item-produk" onclick="bukaModalProdukAdmin()" class="hidden w-full px-4 py-2.5 text-left hover:bg-gray-700/80 flex items-center justify-between text-purple-400 font-semibold transition">
+                <span class="flex items-center gap-3">
+                  <i class="fas fa-boxes w-4 text-center"></i>
+                  <span>Kelola Produk</span>
+                </span>
+                <span id="badge-menu-produk" class="text-[9px] bg-purple-500/20 text-purple-300 border border-purple-500/30 px-1.5 py-0.5 rounded uppercase">DB</span>
               </button>
 
               <button onclick="tutupMenuUtama(); bukaRiwayat();" class="w-full px-4 py-2.5 text-left hover:bg-gray-700/80 flex items-center justify-between text-gray-200 font-medium transition">
@@ -1440,7 +1513,7 @@
       </div>
     </div>
 
-    <!-- MODAL LOGIN ADMIN -->
+    <!-- MODAL LOGIN ADMIN →
 
     <div id="modal-login-admin" class="fixed inset-0 bg-gray-900/95 z-[75] hidden flex-col items-center justify-center p-4 backdrop-blur-sm">
       <div class="bg-gray-800 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative animate-struk">
@@ -2119,8 +2192,395 @@
       </div>
     </div>
 
+       <!-- MODAL KELOLA PRODUK KATALOG (MARIADB — KHUSUS ADMIN) -->
+    <div id="modal-produk-admin" class="fixed inset-0 bg-gray-900 z-[75] hidden flex-col">
+      <header class="flex items-center justify-between p-4 sticky top-0 bg-gray-900 border-b border-gray-800 shadow-md z-10 gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="tutupModalProdukAdmin()" class="text-gray-400 hover:text-white active:scale-90 transition flex-shrink-0">
+            <i class="fas fa-arrow-left text-xl"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 class="font-bold text-base leading-tight truncate flex items-center gap-1.5">
+              <i class="fas fa-boxes text-purple-400"></i>
+              <span>Kelola Produk</span>
+            </h1>
+            <p id="produk-status-label" class="text-[10px] text-purple-300 truncate">Memuat katalog...</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button type="button" onclick="muatDaftarProdukAdmin(true)" title="Muat Ulang Katalog" class="w-9 h-9 rounded-xl bg-gray-800 border border-gray-700 text-gray-300 hover:text-white flex items-center justify-center transition active:scale-90">
+            <i id="ikon-refresh-produk" class="fas fa-sync-alt text-sm"></i>
+          </button>
+          <button type="button" onclick="bukaFormProdukBaru()" title="Tambah Produk Baru" class="w-9 h-9 rounded-xl bg-purple-600 hover:bg-purple-500 text-white flex items-center justify-center transition active:scale-90 shadow">
+            <i class="fas fa-plus text-sm"></i>
+          </button>
+        </div>
+      </header>
+
+      <div class="flex-1 overflow-y-auto p-3 space-y-3 pb-28">
+        <div id="produk-feedback-box" class="hidden rounded-xl p-3 text-[11px] font-semibold border leading-relaxed"></div>
+
+        <!-- Panel Mode Sumber Katalog, Sakelar Promo & Status Cron H2H -->
+        <div class="bg-gray-800 border border-gray-700 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold text-white">Sumber Katalog</span>
+                <span id="produk-source-badge" class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35">Hybrid</span>
+              </div>
+              <p id="produk-source-desc" class="text-[10px] text-gray-400 mt-0.5 leading-snug">Sinkronisasi Google Sheets masih diizinkan selama uji coba.</p>
+            </div>
+            <button type="button" id="btn-produk-source-mode" onclick="toggleSourceModeProduk()" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-bold whitespace-nowrap transition active:scale-95 flex-shrink-0">
+              Kunci MariaDB
+            </button>
+          </div>
+
+          <div class="border-t border-gray-700/70 pt-2.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-[11px] font-bold text-white leading-tight">Promo Diskon Paket Data</p>
+              <p class="text-[10px] text-gray-400 mt-0.5 leading-snug">Sakelar <code class="text-purple-300">enable_diskon_promo</code> di <code class="text-purple-300">products.php</code> (link <code class="text-purple-300">&amp;diskon=ya</code>).</p>
+            </div>
+            <button type="button" id="produk-promo-toggle" onclick="togglePromoDiskonProduk()" role="switch" aria-checked="true" class="w-11 h-6 rounded-full bg-purple-500 p-0.5 transition flex-shrink-0 flex items-center">
+              <span id="produk-promo-knob" class="w-5 h-5 rounded-full bg-white shadow transform translate-x-5 transition"></span>
+            </button>
+          </div>
+
+          <div class="border-t border-gray-700/70 pt-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[10px] text-gray-400 uppercase font-semibold">Sinkronisasi H2H (OKEConnect)</p>
+              <p id="produk-cron-status" class="text-[11px] font-mono text-gray-200 mt-0.5 break-words">Memuat status cron...</p>
+            </div>
+            <button type="button" id="btn-produk-sync-h2h" onclick="syncHargaH2hManual()" class="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold whitespace-nowrap flex items-center gap-1.5 transition active:scale-95 flex-shrink-0">
+              <i id="ikon-sync-h2h" class="fas fa-cloud-download-alt"></i>
+              <span>Tarik H2H</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Ringkasan Statistik (Tap untuk Filter Cepat) -->
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="pilihFilterStatProduk('all')" class="bg-gray-800 hover:bg-gray-700/80 border border-gray-700 rounded-xl p-2.5 text-left transition active:scale-95">
+            <span class="block text-[9px] text-gray-400 uppercase">Total</span>
+            <span id="pstat-total" class="block text-sm font-extrabold text-white mt-0.5">0</span>
+          </button>
+          <button type="button" onclick="pilihFilterStatProduk('aktif')" class="bg-gray-800 hover:bg-gray-700/80 border border-gray-700 rounded-xl p-2.5 text-left transition active:scale-95">
+            <span class="block text-[9px] text-gray-400 uppercase">Aktif</span>
+            <span id="pstat-aktif" class="block text-sm font-extrabold text-emerald-400 mt-0.5">0</span>
+          </button>
+          <button type="button" onclick="pilihFilterStatProduk('nonaktif')" class="bg-gray-800 hover:bg-gray-700/80 border border-gray-700 rounded-xl p-2.5 text-left transition active:scale-95">
+            <span class="block text-[9px] text-gray-400 uppercase">Nonaktif</span>
+            <span id="pstat-nonaktif" class="block text-sm font-extrabold text-gray-400 mt-0.5">0</span>
+          </button>
+          <button type="button" onclick="pilihFilterStatProduk('rugi')" class="bg-gray-800 hover:bg-gray-700/80 border border-gray-700 rounded-xl p-2.5 text-left transition active:scale-95">
+            <span class="block text-[9px] text-gray-400 uppercase">Rugi</span>
+            <span id="pstat-rugi" class="block text-sm font-extrabold text-red-400 mt-0.5">0</span>
+          </button>
+          <button type="button" onclick="pilihFilterStatProduk('gangguan')" class="bg-gray-800 hover:bg-gray-700/80 border border-gray-700 rounded-xl p-2.5 text-left transition active:scale-95">
+            <span class="block text-[9px] text-gray-400 uppercase">Gangguan</span>
+            <span id="pstat-gangguan" class="block text-sm font-extrabold text-amber-400 mt-0.5">0</span>
+          </button>
+          <button type="button" onclick="pilihFilterStatProduk('manual')" class="bg-gray-800 hover:bg-gray-700/80 border border-gray-700 rounded-xl p-2.5 text-left transition active:scale-95">
+            <span class="block text-[9px] text-gray-400 uppercase">Modal Man.</span>
+            <span id="pstat-manual" class="block text-sm font-extrabold text-cyan-400 mt-0.5">0</span>
+          </button>
+        </div>
+
+        <!-- Baris Aksi Cepat Master & CSV -->
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" onclick="bukaModalMasterH2h()" class="col-span-1 py-2 px-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-purple-300 text-[10px] font-bold flex flex-col items-center gap-1 transition active:scale-95">
+            <i class="fas fa-search-plus text-xs"></i>
+            <span>Master</span>
+          </button>
+          <button type="button" onclick="exportCsvProduk('semi')" title="Export CSV pemisah titik koma (Excel Indonesia)" class="col-span-1 py-2 px-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-emerald-300 text-[10px] font-bold flex flex-col items-center gap-1 transition active:scale-95">
+            <i class="fas fa-file-download text-xs"></i>
+            <span>CSV (;)</span>
+          </button>
+          <button type="button" onclick="exportCsvProduk('comma')" title="Export CSV pemisah koma (Google Sheets)" class="col-span-1 py-2 px-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-cyan-300 text-[10px] font-bold flex flex-col items-center gap-1 transition active:scale-95">
+            <i class="fas fa-file-csv text-xs"></i>
+            <span>CSV (,)</span>
+          </button>
+          <button type="button" onclick="bukaModalImportCsv()" class="col-span-1 py-2 px-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-amber-300 text-[10px] font-bold flex flex-col items-center gap-1 transition active:scale-95">
+            <i class="fas fa-file-upload text-xs"></i>
+            <span>Import</span>
+          </button>
+        </div>
+
+        <!-- Toolbar Pencarian & Filter -->
+        <div id="produk-toolbar-wrap" class="space-y-2 bg-gray-900">
+          <div class="relative">
+            <i class="fas fa-search absolute left-3.5 top-3 text-gray-500 text-xs"></i>
+            <input type="text" id="produk-search-input" oninput="terapkanFilterProduk(true)" placeholder="Cari kode, nama kuota, provider, kategori..." class="w-full bg-gray-800 border border-gray-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="produk-filter-provider" onchange="terapkanFilterProduk(true)" class="w-full bg-gray-800 border border-gray-700 rounded-xl p-2 text-[11px] font-semibold text-white focus:outline-none focus:border-purple-500">
+              <option value="">Semua Provider</option>
+            </select>
+            <select id="produk-filter-status" onchange="terapkanFilterProduk(true)" class="w-full bg-gray-800 border border-gray-700 rounded-xl p-2 text-[11px] font-semibold text-white focus:outline-none focus:border-purple-500">
+              <option value="all">Semua Status</option>
+              <option value="aktif">Aktif saja</option>
+              <option value="nonaktif">Nonaktif saja</option>
+              <option value="rugi">Rugi / Minus (Aktif)</option>
+              <option value="gangguan">Gangguan H2H (Aktif)</option>
+              <option value="manual">Modal Manual</option>
+              <option value="nomaster">Tidak Ada di Master</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-gray-400 px-1">
+            <span id="produk-count-label">Menampilkan 0 produk</span>
+            <button type="button" onclick="resetFilterProduk()" class="text-purple-300 hover:underline font-semibold">Reset Filter</button>
+          </div>
+        </div>
+
+        <!-- Daftar Produk -->
+        <div id="produk-list-container" class="space-y-2.5"></div>
+        <button type="button" id="btn-produk-load-more" onclick="tampilkanLebihBanyakProduk()" class="hidden w-full py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-xs font-bold text-purple-300 transition active:scale-95">
+          Tampilkan Lebih Banyak
+        </button>
+      </div>
+
+      <!-- Bar Bawah Tetap -->
+      <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-gray-900/95 backdrop-blur-md border-t border-gray-800 p-3 z-20 flex gap-2">
+        <button type="button" onclick="bukaModalMasterH2h()" class="flex-1 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-purple-300 font-bold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 active:scale-95">
+          <i class="fas fa-database text-[11px]"></i>
+          <span>Dari Master H2H</span>
+        </button>
+        <button type="button" onclick="bukaFormProdukBaru()" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-1.5 active:scale-95">
+          <i class="fas fa-plus"></i>
+          <span>Tambah Produk</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- MODAL FORM TAMBAH / EDIT 1 PRODUK -->
+    <div id="modal-produk-form" class="fixed inset-0 bg-gray-900/95 z-[80] hidden flex-col items-center justify-center p-4 backdrop-blur-sm">
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 w-full max-w-sm shadow-2xl relative animate-struk max-h-[92vh] overflow-y-auto space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="pf-title" class="font-bold text-base text-white">Tambah Produk</h3>
+          <button type="button" onclick="tutupFormProduk()" class="w-8 h-8 rounded-lg bg-gray-900 hover:bg-gray-700 border border-gray-700 text-gray-400 hover:text-white flex items-center justify-center">
+            <i class="fas fa-times text-sm"></i>
+          </button>
+        </div>
+
+        <form onsubmit="simpanFormProduk(event)" class="space-y-2.5 text-xs">
+          <input type="hidden" id="pf-mode" value="create">
+          <input type="hidden" id="pf-old-kode" value="">
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="pf-kode" class="text-[10px] text-gray-300 font-semibold block mb-1">Kode Produk *</label>
+              <input type="text" id="pf-kode" required placeholder="T7G28" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2 text-xs font-mono uppercase text-white focus:outline-none focus:border-purple-500">
+            </div>
+            <div>
+              <label for="pf-urutan" class="text-[10px] text-gray-300 font-semibold block mb-1">Urutan Tampil</label>
+              <input type="number" id="pf-urutan" min="0" placeholder="Otomatis" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2 text-xs text-white focus:outline-none focus:border-purple-500">
+            </div>
+          </div>
+
+          <div>
+            <label for="pf-nama" class="text-[10px] text-gray-300 font-semibold block mb-1">Nama Tampil *</label>
+            <input type="text" id="pf-nama" required placeholder="Contoh: 7gb 28hr" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2 text-xs text-white focus:outline-none focus:border-purple-500">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="pf-provider" class="text-[10px] text-gray-300 font-semibold block mb-1">Provider *</label>
+              <input type="text" id="pf-provider" list="pf-provider-list" required placeholder="Telkomsel" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2 text-xs text-white focus:outline-none focus:border-purple-500">
+              <datalist id="pf-provider-list"></datalist>
+            </div>
+            <div>
+              <label for="pf-kategori" class="text-[10px] text-gray-300 font-semibold block mb-1">Kategori</label>
+              <input type="text" id="pf-kategori" list="pf-kategori-list" placeholder="KUOTA TRI" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2 text-xs text-white focus:outline-none focus:border-purple-500">
+              <datalist id="pf-kategori-list"></datalist>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="pf-harga-jual" class="text-[10px] text-gray-300 font-semibold block mb-1">Harga Jual (Rp) *</label>
+              <input type="number" id="pf-harga-jual" min="0" required oninput="hitungPreviewMarginForm()" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2 text-sm font-bold text-blue-300 focus:outline-none focus:border-purple-500">
+            </div>
+            <div>
+              <label for="pf-modal-manual" class="text-[10px] text-gray-300 font-semibold block mb-1">Modal Manual (Rp)</label>
+              <input type="number" id="pf-modal-manual" min="0" placeholder="Kosong = H2H" oninput="hitungPreviewMarginForm()" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2 text-sm font-bold text-amber-300 focus:outline-none focus:border-purple-500">
+            </div>
+          </div>
+
+          <div class="bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+            <span id="pf-ref-h2h" class="text-gray-400 truncate">Modal H2H: -</span>
+            <span id="pf-preview-margin" class="font-extrabold text-emerald-400 flex-shrink-0">Laba: Rp 0</span>
+          </div>
+
+          <div>
+            <label for="pf-ket-full" class="text-[10px] text-gray-300 font-semibold block mb-1">Keterangan Lengkap</label>
+            <textarea id="pf-ket-full" rows="2" placeholder="Detail kuota / masa aktif..." class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2 text-xs text-white focus:outline-none focus:border-purple-500"></textarea>
+          </div>
+
+          <div>
+            <label for="pf-note" class="text-[10px] text-gray-300 font-semibold block mb-1">Note / Catatan Tambahan</label>
+            <textarea id="pf-note" rows="2" placeholder="Opsional..." class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2 text-xs text-white focus:outline-none focus:border-purple-500"></textarea>
+          </div>
+
+          <label class="flex items-center gap-2 bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 cursor-pointer">
+            <input type="checkbox" id="pf-aktif" checked class="accent-purple-500">
+            <span class="text-[11px] font-semibold text-gray-200">Aktifkan (tampil di halaman toko)</span>
+          </label>
+
+          <div id="pf-feedback-box" class="hidden rounded-xl p-2.5 text-[11px] font-semibold border leading-relaxed"></div>
+
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="tutupFormProduk()" class="flex-1 bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2.5 rounded-xl transition">Batal</button>
+            <button type="submit" id="btn-pf-simpan" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 rounded-xl transition shadow-lg">Simpan Produk</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL EDIT CEPAT HARGA JUAL / MODAL MANUAL -->
+    <div id="modal-quick-price" class="fixed inset-0 bg-gray-900/95 z-[81] hidden flex-col items-center justify-center p-4 backdrop-blur-sm">
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 w-full max-w-sm shadow-2xl relative animate-struk space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span id="qp-kode-badge" class="text-[10px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/35 px-2 py-0.5 rounded">-</span>
+            <h3 id="qp-nama" class="font-bold text-sm text-white mt-1 truncate">Edit Harga Cepat</h3>
+          </div>
+          <button type="button" onclick="tutupQuickPrice()" class="w-8 h-8 rounded-lg bg-gray-900 hover:bg-gray-700 border border-gray-700 text-gray-400 hover:text-white flex items-center justify-center">
+            <i class="fas fa-times text-sm"></i>
+          </button>
+        </div>
+
+        <form onsubmit="simpanQuickPrice(event)" class="space-y-3 text-xs">
+          <p id="qp-ref-h2h" class="text-[11px] text-gray-400">Modal H2H: -</p>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="qp-harga-jual" class="text-[10px] text-gray-300 font-semibold block mb-1">Harga Jual (Rp)</label>
+              <input type="number" id="qp-harga-jual" min="0" required oninput="hitungPreviewQuickPrice()" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2.5 text-sm font-bold text-blue-300 focus:outline-none focus:border-purple-500">
+            </div>
+            <div>
+              <label for="qp-modal-manual" class="text-[10px] text-gray-300 font-semibold block mb-1">Modal Manual</label>
+              <input type="number" id="qp-modal-manual" min="0" placeholder="Kosong = H2H" oninput="hitungPreviewQuickPrice()" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2.5 text-sm font-bold text-amber-300 focus:outline-none focus:border-purple-500">
+            </div>
+          </div>
+
+          <div class="bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 flex justify-between items-center">
+            <span class="text-[11px] text-gray-400">Estimasi Margin:</span>
+            <span id="qp-preview-margin" class="font-extrabold text-sm text-emerald-400">Rp 0</span>
+          </div>
+
+          <div id="qp-feedback-box" class="hidden rounded-xl p-2.5 text-[11px] font-semibold border leading-relaxed"></div>
+
+          <div class="flex gap-2">
+            <button type="button" onclick="tutupQuickPrice()" class="flex-1 bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2.5 rounded-xl transition">Batal</button>
+            <button type="submit" id="btn-qp-simpan" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 rounded-xl transition shadow-lg">Simpan Harga</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL JELAJAHI MASTER_PRODUK (OKECONNECT) -->
+    <div id="modal-master-h2h" class="fixed inset-0 bg-gray-900/95 z-[80] hidden flex-col items-center justify-center p-4 backdrop-blur-sm">
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-4 w-full max-w-sm shadow-2xl relative animate-struk max-h-[92vh] flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base text-white">Cari Master H2H</h3>
+            <p class="text-[10px] text-gray-400">Ambil produk langsung dari tabel <code class="text-purple-300">master_produk</code>.</p>
+          </div>
+          <button type="button" onclick="tutupModalMasterH2h()" class="w-8 h-8 rounded-lg bg-gray-900 hover:bg-gray-700 border border-gray-700 text-gray-400 hover:text-white flex items-center justify-center">
+            <i class="fas fa-times text-sm"></i>
+          </button>
+        </div>
+
+        <div class="space-y-2 text-xs">
+          <div class="flex gap-1.5">
+            <input type="text" id="master-search-input" onkeydown="if(event.key==='Enter') cariMasterProdukAdmin();" placeholder="Ketik kode / nama / kuota..." class="flex-1 bg-gray-900 border border-gray-600 rounded-xl p-2 text-xs text-white focus:outline-none focus:border-purple-500">
+            <button type="button" onclick="cariMasterProdukAdmin()" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition active:scale-95">Cari</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="master-filter-kat" onchange="cariMasterProdukAdmin()" class="flex-1 bg-gray-900 border border-gray-600 rounded-xl p-2 text-[11px] text-white focus:outline-none focus:border-purple-500">
+              <option value="">Semua Kategori H2H</option>
+            </select>
+            <label class="flex items-center gap-1.5 text-[10px] text-gray-300 whitespace-nowrap cursor-pointer">
+              <input type="checkbox" id="master-only-new" checked onchange="cariMasterProdukAdmin()" class="accent-purple-500">
+              <span>Belum dijual</span>
+            </label>
+          </div>
+          <p id="master-count-label" class="text-[10px] text-gray-400">Ketuk Cari untuk melihat produk OKEConnect.</p>
+        </div>
+
+        <div id="master-list-container" class="flex-1 overflow-y-auto space-y-2 pr-0.5 min-h-[160px]"></div>
+      </div>
+    </div>
+
+    <!-- MODAL IMPORT CSV MASSAL (DENGAN DRY-RUN PREVIEW AMAN) -->
+    <div id="modal-import-csv" class="fixed inset-0 bg-gray-900/95 z-[80] hidden flex-col items-center justify-center p-4 backdrop-blur-sm">
+      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-5 w-full max-w-sm shadow-2xl relative animate-struk max-h-[92vh] overflow-y-auto space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base text-white">Import CSV Massal</h3>
+            <p class="text-[10px] text-gray-400">Mendukung pemisah titik koma (;) dan koma (,).</p>
+          </div>
+          <button type="button" onclick="tutupModalImportCsv()" class="w-8 h-8 rounded-lg bg-gray-900 hover:bg-gray-700 border border-gray-700 text-gray-400 hover:text-white flex items-center justify-center">
+            <i class="fas fa-times text-sm"></i>
+          </button>
+        </div>
+
+        <div class="space-y-2.5 text-xs">
+          <div class="bg-gray-900 border border-dashed border-purple-500/50 rounded-xl p-3 text-center space-y-1.5">
+            <input type="file" id="csv-file-input" accept=".csv,.txt,text/csv,text/plain" onchange="onPilihFileCsv(event)" class="hidden">
+            <button type="button" onclick="document.getElementById('csv-file-input').click()" class="w-full py-2 px-3 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-600 text-purple-300 font-bold text-xs flex items-center justify-center gap-2 transition">
+              <i class="fas fa-file-csv"></i>
+              <span id="csv-file-label">Pilih File .csv (Maks 2 MB)</span>
+            </button>
+            <p class="text-[10px] text-gray-400">Kolom wajib: <code>kode</code> &amp; <code>harga_jual</code>. Kolom <code>harga_modal_manual</code> tidak ditimpa jika tidak ada di CSV.</p>
+          </div>
+
+          <div>
+            <label for="csv-paste-input" class="text-[10px] text-gray-300 font-semibold block mb-1">Atau Tempel Isi CSV di Sini</label>
+            <textarea id="csv-paste-input" rows="4" oninput="resetPreviewCsv()" placeholder="kode;nama;provider;kategori;harga_jual;aktif&#10;T7G28;7gb 28hr;TRI;KUOTA TRI;34500;1" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-2 text-[10px] font-mono text-white focus:outline-none focus:border-purple-500"></textarea>
+          </div>
+
+          <label class="flex items-start gap-2 bg-red-500/10 border border-red-500/30 rounded-xl p-2.5 cursor-pointer">
+            <input type="checkbox" id="csv-replace-missing" onchange="resetPreviewCsv()" class="mt-0.5 accent-red-500">
+            <span class="text-[10px] text-red-200 leading-snug"><b>Hapus produk yang tidak ada di CSV</b> (biarkan kosong jika hanya ingin tambah/update).</span>
+          </label>
+
+          <div id="csv-preview-box" class="hidden bg-gray-900 border border-emerald-500/35 rounded-xl p-3 text-[11px] space-y-1.5 leading-relaxed"></div>
+          <div id="csv-feedback-box" class="hidden rounded-xl p-2.5 text-[11px] font-semibold border leading-relaxed"></div>
+
+          <div class="flex gap-2 pt-1">
+            <button type="button" id="btn-csv-preview" onclick="prosesImportCsv(true)" class="flex-1 bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 rounded-xl transition text-xs">1. Cek Preview</button>
+            <button type="button" id="btn-csv-commit" disabled onclick="prosesImportCsv(false)" class="flex-1 bg-gray-700 text-gray-400 font-bold py-2.5 rounded-xl transition text-xs cursor-not-allowed">2. Simpan DB</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS PRODUK -->
+    <div id="modal-hapus-produk" class="fixed inset-0 bg-gray-900/95 z-[85] hidden flex-col items-center justify-center p-4 backdrop-blur-sm">
+      <div class="bg-gray-800 border border-red-500/40 rounded-2xl p-6 w-full max-w-sm shadow-2xl text-center relative animate-struk">
+        <button type="button" onclick="tutupModalHapusProduk()" class="absolute top-3 right-4 text-gray-400 hover:text-white text-lg"><i class="fas fa-times"></i></button>
+        <div class="w-14 h-14 bg-red-500/20 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-red-500/30">
+          <i class="fas fa-trash-alt text-2xl text-red-400"></i>
+        </div>
+        <h3 class="font-bold text-base text-white mb-1">Hapus Produk?</h3>
+        <p class="text-xs text-gray-400 mb-3 leading-relaxed">Hanya dihapus dari katalog <b>daftar_harga</b>. Data referensi <b>master_produk</b> tetap aman.</p>
+        <div class="bg-gray-900 border border-gray-700 rounded-xl p-3 text-left text-xs space-y-1 mb-4">
+          <p class="text-gray-400">Kode: <b id="hapus-produk-kode" class="text-purple-300 font-mono">-</b></p>
+          <p class="text-gray-400">Nama: <b id="hapus-produk-nama" class="text-white">-</b></p>
+          <p class="text-gray-400">Provider: <b id="hapus-produk-provider" class="text-gray-200">-</b></p>
+          <p class="text-gray-400">Harga Jual: <b id="hapus-produk-harga" class="text-blue-300">-</b></p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="tutupModalHapusProduk()" class="flex-1 bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2.5 rounded-xl text-xs transition">Batal</button>
+          <button type="button" id="btn-konfirmasi-hapus-produk" onclick="eksekusiHapusProduk()" class="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold py-2.5 rounded-xl text-xs transition shadow flex items-center justify-center gap-1.5">
+            <i class="fas fa-trash-alt"></i> Ya, Hapus
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- TOAST NOTIFIKASI RINGKAS -->
     <div id="toast-deka" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[95] w-[92%] max-w-[380px] rounded-xl px-4 py-2.5 text-xs font-semibold border shadow-2xl items-center gap-2 backdrop-blur-sm"></div>
+
 
   </div>
  <script>
@@ -2131,6 +2591,7 @@
     const API_AUTH_URL = "https://api.deka-web.online/api_auth.php";
     const API_SETTINGS_URL = "https://api.deka-web.online/api_settings.php";
     const API_CONFIG_ADMIN_URL = "https://api.deka-web.online/api_config_admin.php";
+    const API_PRODUK_ADMIN_URL = "https://api.deka-web.online/api_produk_admin.php";
     const RIWAYAT_PHP_URL = "https://api.deka-web.online/riwayat.php";
     const LAPORAN_PHP_URL = "https://api.deka-web.online/laporan.php";
     const ADMIN_GAS_TOKEN_KEY = "deka_admin_gas_token";
@@ -2247,7 +2708,27 @@
     let waDraft = null;
     let waOriginalSig = "";
     let waTabAktif = "Semua";
-    let waSedangSimpan = false;
+        let waSedangSimpan = false;
+
+    // State Kelola Produk Katalog (MariaDB)
+    let produkListData = [];
+    let produkFilteredData = [];
+    let produkMetaState = {
+      sourceMode: "hybrid",
+      promoAktif: true,
+      masterCount: 0,
+      providers: [],
+      kategoris: [],
+      cronHarga: null
+    };
+    let produkRenderLimit = 60;
+    let produkSedangSyncH2h = false;
+    let produkSedangSimpan = false;
+    let produkQpAktif = null;
+    let produkHapusAktif = null;
+    let masterSearchResults = [];
+    let csvPreviewReady = false;
+
 
     // ====================================================================
     // MANAJEMEN TEMA WEBSITE (DEFAULT / DOCTOR DOOM / IRON MAN)
@@ -3433,7 +3914,9 @@ const konf = applyAll
       localStorage.removeItem(ADMIN_PG_CACHE_KEY);
       localStorage.removeItem(RIWAYAT_ADMIN_CACHE_KEY);
       localStorage.removeItem(LAPORAN_ADMIN_CACHE_KEY);
-      laporanDataCache = null;
+            laporanDataCache = null;
+      produkListData = [];
+      produkFilteredData = [];
       perbaruiUIStatusAdmin();
       showToast("Sesi admin berakhir. Silakan login kembali.", "warning");
     }
@@ -3569,7 +4052,9 @@ const konf = applyAll
       toggleHidden("menu-item-laporan", admin);
       toggleHidden("menu-item-pg", admin);
       toggleHidden("menu-item-telegram", admin);
-      toggleHidden("menu-item-wa", admin);
+            toggleHidden("menu-item-wa", admin);
+      toggleHidden("menu-item-produk", admin);
+
             toggleHidden("menu-item-tema", admin);
       toggleHidden("menu-item-background", admin);
 
@@ -3750,7 +4235,9 @@ const konf = applyAll
       localStorage.removeItem(ADMIN_PG_CACHE_KEY);
       localStorage.removeItem(RIWAYAT_ADMIN_CACHE_KEY);
       localStorage.removeItem(LAPORAN_ADMIN_CACHE_KEY);
-      laporanDataCache = null;
+            laporanDataCache = null;
+      produkListData = [];
+      produkFilteredData = [];
       perbaruiUIStatusAdmin();
       showToast("Anda telah logout.", "info");
 
