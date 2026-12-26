@@ -1541,7 +1541,7 @@
 
         <div class="mt-4 pt-3 border-t border-gray-700/80 text-[10px] text-gray-400 leading-relaxed flex items-start gap-2">
           <i class="fas fa-info-circle text-amber-400 mt-0.5 flex-shrink-0"></i>
-          <span>Untuk memakai KPayment, pastikan <b class="text-gray-200">KPAYMENT_API_KEY</b> sudah diisi di <code class="text-cyan-300">Untitled 2.gs</code> dan URL Web App GAS sudah didaftarkan sebagai webhook di dashboard pay.k-play.my.id.</span>
+          <span>Pengaturan gateway disimpan di MariaDB (<code class="text-cyan-300">app_settings</code>). Untuk memakai KPayment, pastikan <b class="text-gray-200">KPAYMENT_API_KEY</b> sudah diisi di <code class="text-cyan-300">integrations.php</code> (dan <code class="text-cyan-300">Untitled 2.gs</code> selama masa transisi hingga Tahap 4).</span>
         </div>
       </div>
     </div>
@@ -1582,7 +1582,7 @@
 
         <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 text-[10px] text-amber-200 leading-relaxed flex items-start gap-2">
           <i class="fas fa-tools text-amber-300 mt-0.5 flex-shrink-0"></i>
-          <span>Template <b>Maintenance Retry</b> (gagal maintenance 23:30–00:30 WIB masuk antrean &amp; duplikat ID baru pukul 00:30 WIB) dimuat otomatis dari <code class="text-amber-100">Untitled 2.gs</code>.</span>
+          <span>Template &amp; sakelar notifikasi Telegram (termasuk <b>Maintenance Retry</b>) kini tersimpan di MariaDB (maks. 512 KB, bebas batas 8.800 byte GAS).</span>
         </div>
 
         <div id="tg-filter-tabs" class="flex gap-1.5 overflow-x-auto pb-0.5"></div>
@@ -1591,7 +1591,7 @@
 
       <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-gray-900/95 backdrop-blur-md border-t border-gray-800 p-3 z-20 space-y-2">
         <div class="flex items-center justify-between text-[10px] px-0.5">
-          <span id="tg-byte-counter" class="font-mono text-gray-400">0 / 8.800 byte</span>
+          <span id="tg-byte-counter" class="font-mono text-gray-400">0 / 524.288 byte</span>
           <span id="tg-dirty-badge" class="hidden font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded">Belum disimpan</span>
         </div>
         <div class="flex gap-2">
@@ -1680,7 +1680,7 @@
 
       <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-gray-900/95 backdrop-blur-md border-t border-gray-800 p-3 z-20 space-y-2">
         <div class="flex items-center justify-between text-[10px] px-0.5">
-          <span id="wa-byte-counter" class="font-mono text-gray-400">0 / 8.800 byte</span>
+          <span id="wa-byte-counter" class="font-mono text-gray-400">0 / 524.288 byte</span>
           <span id="wa-dirty-badge" class="hidden font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded">Belum disimpan</span>
         </div>
         <div class="flex gap-2">
@@ -2130,6 +2130,7 @@
     const webAppUrl = "https://script.google.com/macros/s/AKfycbwVdzWWQZ8o1cUYnnWgmexuCOMl9wL2iw-l0GxPtkzvOGEKczoXgcmSqBcsKZUGrmDKiA/exec";
     const API_AUTH_URL = "https://api.deka-web.online/api_auth.php";
     const API_SETTINGS_URL = "https://api.deka-web.online/api_settings.php";
+    const API_CONFIG_ADMIN_URL = "https://api.deka-web.online/api_config_admin.php";
     const RIWAYAT_PHP_URL = "https://api.deka-web.online/riwayat.php";
     const LAPORAN_PHP_URL = "https://api.deka-web.online/laporan.php";
     const ADMIN_GAS_TOKEN_KEY = "deka_admin_gas_token";
@@ -2152,8 +2153,8 @@
     const LAPORAN_ADMIN_CACHE_KEY = "deka_laporan_admin_cache_v1";
     const DELETED_IDS_KEY = "deka_recent_deleted_ids_v1";
 
-    const TG_CONFIG_MAX_BYTES = 8800;
-    const WA_CONFIG_MAX_BYTES = 8800;
+    const TG_CONFIG_MAX_BYTES = 524288;
+    const WA_CONFIG_MAX_BYTES = 524288;
     const DELETED_ID_TTL_MS = 3 * 60 * 1000;
 
     // Jadwal maintenance harian H2H (23:30-00:30 WIB)
@@ -2965,6 +2966,33 @@ const konf = applyAll
       return headers;
     }
 
+    async function callConfigAdminPhp(action, bodyObj = null) {
+      const isPost = bodyObj !== null;
+      const url = `${API_CONFIG_ADMIN_URL}?action=${encodeURIComponent(action)}` + (isPost ? "" : `&_t=${Date.now()}`);
+      const opts = {
+        method: isPost ? "POST" : "GET",
+        credentials: "include",
+        headers: getPhpAuthHeaders(isPost),
+        cache: "no-store"
+      };
+      if (isPost) opts.body = JSON.stringify(bodyObj);
+      const resp = await fetch(url, opts);
+      let json = null;
+      try { json = await resp.json(); } catch (e) {}
+      if (resp.status === 401 || (json && json.auth_error)) {
+        return {
+          ok: false,
+          success: false,
+          auth_error: true,
+          message: (json && json.message) || "Sesi admin berakhir. Silakan login kembali."
+        };
+      }
+      if (!json || typeof json !== "object") {
+        return { ok: false, success: false, message: `Respon server tidak valid (HTTP ${resp.status}).` };
+      }
+      return json;
+    }
+
     function isAdminLoggedIn() {
       return getAdminToken() !== "";
     }
@@ -3696,12 +3724,12 @@ const konf = applyAll
         tutupModalLogin();
         perbaruiUIStatusAdmin();
         syncSiteThemeFromServer();
+        muatConfigPgAdmin(false);
         if (gasOk) {
           showToast("Login berhasil! Mode Admin aktif.", "success");
           muatSaldoHeaderAdmin(false);
-          muatConfigPgAdmin(false);
         } else {
-          showToast("Login K-Play berhasil! Bridge GAS belum aktif (pastikan password sama jika perlu menu GAS).", "warning");
+          showToast("Login K-Play berhasil! Bridge GAS belum aktif (menu PG/TG/WA tetap aktif; Saldo/Transaksi perlu password GAS sama).", "warning");
         }
       } catch (err) {
         errEl.textContent = "Gagal terhubung ke server autentikasi K-Play.";
@@ -3811,7 +3839,7 @@ const konf = applyAll
       const ikon = document.getElementById("ikon-refresh-pg");
       if (tampilSpinner && ikon) ikon.classList.add("fa-spin");
       try {
-        const res = await postGas({ action: "adminGetPgConfig", token: getAdminToken() });
+        const res = await callConfigAdminPhp("get_pg");
         if (res && res.auth_error) {
           tutupModalPgAdmin();
           tanganiAuthError();
@@ -3838,7 +3866,7 @@ const konf = applyAll
       pgSedangGanti = true;
       tampilFeedbackBox("pg-feedback-box", `Mengganti gateway ke ${targetGw}...`, "info");
       try {
-        const res = await postGas({ action: "adminSetPgConfig", token: getAdminToken(), gateway: targetGw });
+        const res = await callConfigAdminPhp("set_pg", { gateway: targetGw });
         if (res && res.auth_error) {
           tutupModalPgAdmin();
           tanganiAuthError();
@@ -3919,7 +3947,7 @@ const konf = applyAll
       if (statusLbl) statusLbl.textContent = "Memuat pengaturan...";
 
       try {
-        const res = await postGas({ action: "adminGetTelegramConfig", token: getAdminToken() });
+                const res = await callConfigAdminPhp("get_tg");
         if (res && res.auth_error) {
           sembunyikanModal("modal-telegram-admin");
           tanganiAuthError();
@@ -3931,7 +3959,7 @@ const konf = applyAll
           tgOriginalSig = getTgDraftSignature();
 
           if (statusLbl) {
-            statusLbl.textContent = res.data.telegram_ready ? "Bot Telegram Siap • Tersinkron Server" : "Bot Token / Chat ID belum diisi";
+            statusLbl.textContent = res.data.telegram_ready ? "Bot Telegram Siap • MariaDB K-Play" : "Bot Token / Chat ID belum diisi di integrations.php";
             statusLbl.className = res.data.telegram_ready ? "text-[10px] text-sky-400 truncate" : "text-[10px] text-amber-300 truncate";
           }
           const badgeMenu = document.getElementById("badge-menu-telegram");
@@ -4088,9 +4116,7 @@ const konf = applyAll
         btn.innerHTML = '<i class="fas fa-spinner fa-spin text-[9px]"></i> Kirim...';
       }
       try {
-        const res = await postGas({
-          action: "adminTestTelegram",
-          token: getAdminToken(),
+        const res = await callConfigAdminPhp("test_tg", {
           key,
           template: (tgDraft.templates && tgDraft.templates[key]) || ""
         });
@@ -4124,9 +4150,7 @@ const konf = applyAll
       if (btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Menyimpan...</span>';
 
       try {
-        const res = await postGas({
-          action: "adminSetTelegramConfig",
-          token: getAdminToken(),
+        const res = await callConfigAdminPhp("set_tg", {
           templates: tgDraft.templates || {},
           enabled: tgDraft.enabled || {}
         });
@@ -4160,7 +4184,7 @@ const konf = applyAll
       if (!isAdminLoggedIn()) return;
       if (!confirm("Kembalikan SEMUA template notifikasi Telegram ke setelan bawaan?")) return;
       try {
-        const res = await postGas({ action: "adminResetTelegramConfig", token: getAdminToken() });
+        const res = await callConfigAdminPhp("reset_tg", {});
         if (res && res.auth_error) {
           sembunyikanModal("modal-telegram-admin");
           tanganiAuthError();
@@ -4194,7 +4218,7 @@ const konf = applyAll
       if (!inp || !prev) return;
       const raw = inp.value.trim();
       if (!raw) {
-        prev.textContent = "Kosong = gunakan nomor default ADMIN_WA dari Untitled 2.gs.";
+        prev.textContent = "Kosong = gunakan nomor default dari integrations.php.";
         prev.className = "text-[10px] text-gray-400 leading-snug";
         return;
       }
@@ -4253,7 +4277,7 @@ const konf = applyAll
       if (statusLbl) statusLbl.textContent = "Memuat pengaturan...";
 
       try {
-        const res = await postGas({ action: "adminGetWaConfig", token: getAdminToken() });
+        const res = await callConfigAdminPhp("get_wa");
         if (res && res.auth_error) {
           sembunyikanModal("modal-wa-admin");
           tanganiAuthError();
@@ -4275,9 +4299,9 @@ const konf = applyAll
           const notice = document.getElementById("wa-flag-notice");
           if (notice) {
             const warns = [];
-            if (!res.data.wa_ready) warns.push("Konfigurasi API K-Hub di Untitled 2.gs belum lengkap.");
-            if (res.data.admin_enabled_flag === false) warns.push("ENABLE_WA_ADMIN_NOTIF bernilai false di Untitled 2.gs (notif WA admin nonaktif global).");
-            if (res.data.buyer_enabled_flag === false) warns.push("ENABLE_WA_BUYER_NOTIF bernilai false di Untitled 2.gs (notif WA pembeli nonaktif global).");
+            if (!res.data.wa_ready) warns.push("Konfigurasi API K-Hub di integrations.php belum lengkap.");
+            if (res.data.admin_enabled_flag === false) warns.push("enable_wa_admin_notif bernilai false di app_settings (notif WA admin nonaktif global).");
+            if (res.data.buyer_enabled_flag === false) warns.push("enable_wa_buyer_notif bernilai false di app_settings (notif WA pembeli nonaktif global).");
             if (warns.length) {
               notice.innerHTML = warns.map(w => `<div><i class="fas fa-exclamation-triangle mr-1"></i>${escapeHtml(w)}</div>`).join("");
               notice.classList.remove("hidden");
@@ -4505,9 +4529,7 @@ const konf = applyAll
         btn.innerHTML = '<i class="fas fa-spinner fa-spin text-[9px]"></i> Kirim...';
       }
       try {
-        const res = await postGas({
-          action: "adminTestWa",
-          token: getAdminToken(),
+        const res = await callConfigAdminPhp("test_wa", {
           key,
           template: (waDraft.templates && waDraft.templates[key]) || "",
           target: targetUse
@@ -4550,9 +4572,7 @@ const konf = applyAll
       if (btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Menyimpan...</span>';
 
       try {
-        const res = await postGas({
-          action: "adminSetWaConfig",
-          token: getAdminToken(),
+        const res = await callConfigAdminPhp("set_wa", {
           target: waDraft.target,
           templates: waDraft.templates || {},
           enabled: waDraft.enabled || {}
@@ -4590,7 +4610,7 @@ const konf = applyAll
       if (!isAdminLoggedIn()) return;
       if (!confirm("Kembalikan SEMUA template notifikasi WhatsApp K-Hub ke setelan bawaan?")) return;
       try {
-        const res = await postGas({ action: "adminResetWaConfig", token: getAdminToken() });
+        const res = await callConfigAdminPhp("reset_wa", {});
         if (res && res.auth_error) {
           sembunyikanModal("modal-wa-admin");
           tanganiAuthError();
@@ -5650,9 +5670,11 @@ const konf = applyAll
       setInterval(updateBannerMaintenance, 1000);
       perbaruiUIStatusAdmin();
 
-      if (isAdminLoggedIn() && isGasBridgeLoggedIn()) {
-        muatSaldoHeaderAdmin(false);
+      if (isAdminLoggedIn()) {
         muatConfigPgAdmin(false);
+        if (isGasBridgeLoggedIn()) {
+          muatSaldoHeaderAdmin(false);
+        }
       }
 
       const params = new URLSearchParams(window.location.search);
