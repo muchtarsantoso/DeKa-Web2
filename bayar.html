@@ -1113,7 +1113,8 @@
     // ==========================================
     // MANAJEMEN TEMA WEBSITE (DEFAULT / DOOM / IRONMAN)
     // ==========================================
-        const SITE_THEME_KEY = "deka_site_theme_v1";
+    const API_SETTINGS_URL = "https://api.deka-web.online/api_settings.php";
+    const SITE_THEME_KEY = "deka_site_theme_v1";
     const SITE_BG_KEY = "deka_site_bg_v1";
 
     function normalizeSiteTheme(themeName) {
@@ -1235,19 +1236,20 @@
       if (temaSyncSedangJalan) return;
       temaSyncSedangJalan = true;
       try {
-        const resp = await fetch(`${webAppUrl}?action=getSiteTheme&_t=${Date.now()}`, {
+        const resp = await fetch(`${API_SETTINGS_URL}?action=public&_t=${Date.now()}`, {
           cache: "no-store"
         });
         const json = await resp.json();
-        if (json && json.site_theme) {
-          const serverTheme = normalizeSiteTheme(json.site_theme);
+        const settings = (json && json.ok && json.settings && typeof json.settings === "object") ? json.settings : null;
+        if (settings && settings.site_theme) {
+          const serverTheme = normalizeSiteTheme(settings.site_theme);
           if (serverTheme !== getSavedSiteTheme()) {
             saveSiteTheme(serverTheme);
           }
         }
-        if (json && json.site_bg && typeof json.site_bg === "object") {
-          if (JSON.stringify(getSavedSiteBgConfig()) !== JSON.stringify(json.site_bg)) {
-            saveSiteBgConfig(json.site_bg);
+        if (settings && settings.site_bg && typeof settings.site_bg === "object" && !Array.isArray(settings.site_bg)) {
+          if (JSON.stringify(getSavedSiteBgConfig()) !== JSON.stringify(settings.site_bg)) {
+            saveSiteBgConfig(settings.site_bg);
           }
         }
       } catch (e) {} finally {
@@ -1265,6 +1267,7 @@
     const LAPORAN_PHP_URL = "https://api.deka-web.online/laporan.php";
 
     const ADMIN_TOKEN_KEY = "deka_admin_session_token";
+    const ADMIN_GAS_TOKEN_KEY = "deka_admin_gas_token";
     const RIWAYAT_PUBLIC_CACHE_KEY = "deka_riwayat_public_cache_v2";
     const RIWAYAT_ADMIN_CACHE_KEY = "deka_riwayat_admin_cache_v1";
     const LAPORAN_ADMIN_CACHE_KEY = "deka_laporan_admin_cache_v1";
@@ -1683,6 +1686,10 @@
 
     function getAdminToken() {
       return (localStorage.getItem(ADMIN_TOKEN_KEY) || "").trim();
+    }
+
+    function getAdminGasToken() {
+      return (localStorage.getItem(ADMIN_GAS_TOKEN_KEY) || "").trim();
     }
 
     function isAdminLoggedIn() {
@@ -3026,13 +3033,13 @@
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             action: "adminGetDetailTrx",
-            token: getAdminToken(),
+            token: getAdminGasToken(),
             id_trx: idTrx
           })
         });
         const resJson = await resp.json();
         if (resJson && resJson.auth_error) {
-          localStorage.removeItem(ADMIN_TOKEN_KEY);
+          localStorage.removeItem(ADMIN_GAS_TOKEN_KEY);
           return;
         }
         if (resJson && resJson.success && resJson.data) {
@@ -3127,7 +3134,7 @@
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             action: "adminUpdateTrx",
-            token: getAdminToken(),
+            token: getAdminGasToken(),
             id_trx: idTrx,
             status: "PROSES",
             tembak_ulang: true
@@ -3178,7 +3185,7 @@
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             action: "adminDuplikatTrx",
-            token: getAdminToken(),
+            token: getAdminGasToken(),
             id_trx: idTrx,
             langsung_proses: true
           })
@@ -3202,7 +3209,7 @@
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             action: "adminUpdateTrx",
-            token: getAdminToken(),
+            token: getAdminGasToken(),
             id_trx: idTrx,
             status: MAINTENANCE_REPLACED_STATUS_TEXT,
             keterangan: ketDialihkan
@@ -3252,7 +3259,7 @@
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             action: "adminUpdateTrx",
-            token: getAdminToken(),
+            token: getAdminGasToken(),
             id_trx: idTrx,
             status: "GAGAL",
             keterangan: ketBatal,
@@ -3299,7 +3306,7 @@
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             action: "adminUpdateTrx",
-            token: getAdminToken(),
+            token: getAdminGasToken(),
             id_trx: idTrx,
             status: "PROSES",
             tembak_ulang: isTrxAntreMaintenanceSekarang(statusSaatIni, ketPubTerakhir || detailAdminData.keterangan)
@@ -3395,7 +3402,7 @@
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             action: "adminUpdateTrx",
-            token: getAdminToken(),
+            token: getAdminGasToken(),
             id_trx: idTrx,
             nomor: nomorBaru,
             no_wa: waBaru62,
@@ -3465,7 +3472,7 @@
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             action: "adminCekManual",
-            token: getAdminToken(),
+            token: getAdminGasToken(),
             id_trx: idTrx
           })
         });
@@ -3502,7 +3509,7 @@
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             action: "adminDuplikatTrx",
-            token: getAdminToken(),
+            token: getAdminGasToken(),
             id_trx: idTrx,
             langsung_proses: true
           })
@@ -3534,7 +3541,8 @@
       if (!confirm(`Hapus transaksi #${idTrx} secara permanen dari Google Sheets dan MySQL?`)) return;
       const btn = document.getElementById("btn-admin-hapus");
       const oldHtml = btn.innerHTML;
-      const token = getAdminToken();
+      const phpToken = getAdminToken();
+      const gasToken = getAdminGasToken();
       btn.disabled = true;
       btn.innerHTML = '<i class="fas fa-spinner fa-spin text-xs"></i><span>Hapus...</span>';
 
@@ -3545,16 +3553,20 @@
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({
               action: "adminHapusTrx",
-              token: token,
+              token: gasToken,
               id_trx: idTrx
             })
           }).then(r => r.json()),
           fetch(LAPORAN_PHP_URL, {
             method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            credentials: "include",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + phpToken
+            },
             body: JSON.stringify({
               action: "delete_trx",
-              token: token,
+              token: phpToken,
               id_trx: idTrx
             })
           }).then(r => r.json())
@@ -3563,9 +3575,12 @@
         const gasJson = gasSettled.status === "fulfilled" ? gasSettled.value : null;
         const phpJson = phpSettled.status === "fulfilled" ? phpSettled.value : null;
 
-        if ((gasJson && gasJson.auth_error) || (phpJson && phpJson.auth_error)) {
-          alert("Sesi admin berakhir. Silakan login kembali di beranda.");
+        if (phpJson && phpJson.auth_error) {
+          alert("Sesi admin K-Play berakhir. Silakan login kembali di beranda.");
           return;
+        }
+        if (gasJson && gasJson.auth_error) {
+          localStorage.removeItem(ADMIN_GAS_TOKEN_KEY);
         }
 
         const gasOk = Boolean(gasJson && gasJson.success);
